@@ -54,6 +54,19 @@ Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt`
 
 The version lives in `Directory.Build.props` and `src/CaramelContentFramework/PluginInfo.cs` (BepInEx needs a constant). Change both. Pack format changes bump `PackRules.CurrentFormat`.
 
+## Releasing
+
+CI cannot build the plugin, because it compiles against the game's assemblies, which are not ours to upload. Releases are built on a machine with the game installed:
+
+1. Update the version in both places and the date in `CHANGELOG.md`, then commit.
+2. Run `powershell -File tools/release.ps1`. It refuses uncommitted changes, checks that both version numbers match, runs the Core tests, builds the plugin, validates the example pack and writes to `artifacts/release/<version>/`:
+   - `CaramelContentFramework-<version>.zip`
+   - `CozySnacks-<version>.zip`
+   - `SHA256SUMS.txt`
+3. Both zips hold a `BepInEx/plugins/...` tree, so players extract them straight into the game folder. Entry names use `/`; mod managers and Linux reject the `\` that Windows PowerShell's built-in zipping writes.
+4. Extract the framework zip into the game, start it and check the log before publishing.
+5. Tag and publish: `git tag v<version>`, push the tag, then `gh release create v<version>` with the three files.
+
 ## Reading the game's code
 
 `ilspycmd -p -o <out> -r <Managed> <Managed>/Assembly-CSharp.dll` decompiles the game. Never commit decompiled code.

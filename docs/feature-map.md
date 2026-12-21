@@ -38,6 +38,7 @@ Update this file in the same commit whenever a content type, adapter, field, com
 | Tool | Command | Code |
 |---|---|---|
 | Pack validator | `dotnet run --project tools/PackValidator -- <folder>` | `tools/PackValidator/Program.cs` |
+| Release zips and checksums | `powershell -File tools/release.ps1` | `tools/release.ps1` |
 | In-game test harness (never shipped) | Deploy, then write a command to `BepInEx/ccf-dev/command.txt` | `tools/DevHarness/HarnessPlugin.cs` |
 | Plugins survive a game start | Automatic | `Runtime/SessionKeeper.cs` |
 

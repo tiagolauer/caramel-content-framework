@@ -13,8 +13,8 @@ Version 0.1.0 adds:
 ## For players
 
 1. Install [BepInEx 5.4.23.6 or newer](https://github.com/BepInEx/BepInEx/releases) (x64) into the game folder and run the game once.
-2. Copy the `CaramelContentFramework` folder into `BepInEx/plugins`.
-3. Copy content packs (folders with a `ccf-pack.json`) anywhere under `BepInEx/plugins`.
+2. Download `CaramelContentFramework-<version>.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder.
+3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items.
 
 After launching, `BepInEx/CaramelContentFramework/report.txt` lists every pack, item and problem found.
 
