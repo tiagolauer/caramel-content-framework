@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>ccf-validate</AssemblyName>
+    <RootNamespace>CaramelContentFramework.PackValidator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CaramelContentFramework.Core\CaramelContentFramework.Core.csproj" />
+  </ItemGroup>
+
+</Project>

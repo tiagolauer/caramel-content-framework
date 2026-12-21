@@ -1,0 +1,14 @@
+<Project>
+
+  <Import Project="$(MSBuildThisFileDirectory)GameDir.props.user" Condition="Exists('$(MSBuildThisFileDirectory)GameDir.props.user')" />
+
+  <PropertyGroup>
+    <GameDir Condition="'$(GameDir)' == '' and '$(CCF_GAME_DIR)' != ''">$(CCF_GAME_DIR)</GameDir>
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Caramel Creek</GameDir>
+    <GameManaged>$(GameDir)\CaramelCreek_Data\Managed</GameManaged>
+    <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
+    <BepInExPlugins>$(GameDir)\BepInEx\plugins</BepInExPlugins>
+    <DeployFolder>$(BepInExPlugins)\CaramelContentFramework</DeployFolder>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "tiagolauer.cozysnacks",
+  "name": "Cozy Snacks",
+  "version": "1.0.0",
+  "author": "Tiago Lauer",
+  "description": "Example content pack for Caramel Content Framework: a snack you can eat and a jar you can sell, both on Kate's shelf.",
+  "framework": "^0.1.0"
+}

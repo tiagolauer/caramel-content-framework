@@ -1,0 +1,21 @@
+{
+  "items": [
+    {
+      "id": "matcha_cookie",
+      "name": "Matcha Cookie",
+      "description": "A soft green tea cookie. Select it on the hotbar and press E to eat it: +30 energy.",
+      "icon": "assets/matcha_cookie.png",
+      "maxStack": 99,
+      "food": { "energy": 30 },
+      "shop": { "price": 14, "dailyStock": 12, "category": "baking" }
+    },
+    {
+      "id": "caramel_jar",
+      "name": "Jar of Caramel",
+      "description": "Thick salted caramel from the creek. Nice to have around the café.",
+      "icon": "assets/caramel_jar.png",
+      "maxStack": 20,
+      "shop": { "price": 25, "dailyStock": 5, "category": "other" }
+    }
+  ]
+}
