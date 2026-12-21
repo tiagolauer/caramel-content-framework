@@ -14,8 +14,9 @@ What packs can add:
 
 Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5.4.23.6. Back up your saves first: `%LocalAppData%\..\LocalLow\Biruk Okami\Caramel Creek\Saves`.
 
-1. Install [BepInEx 5.4.23.6 or newer](https://github.com/BepInEx/BepInEx/releases) (x64) into the game folder and run the game once.
-2. Download `CaramelContentFramework-<version>.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder.
+1. Download `CaramelContentFramework-<version>-with-BepInEx.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder, next to `CaramelCreek.exe`. It includes [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6, unmodified.
+   Already have BepInEx 5.4.23.6 or newer (x64)? Use `CaramelContentFramework-<version>.zip` instead, so your BepInEx is kept.
+2. Start the game once.
 3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items.
 
 After launching, `BepInEx/CaramelContentFramework/report.txt` lists every pack, item and problem found.

@@ -71,10 +71,13 @@ CI cannot build the plugin, because it compiles against the game's assemblies, w
 1. Update the version in both places and the date in `CHANGELOG.md`, then commit.
 2. Run `powershell -File tools/release.ps1`. It refuses uncommitted changes, checks that both version numbers match, runs the Core tests, builds the plugin, validates the example pack and writes to `artifacts/release/<version>/`:
    - `CaramelContentFramework-<version>.zip`
+   - `CaramelContentFramework-<version>-with-BepInEx.zip`: the framework plus BepInEx 5.4.23.6, for players without BepInEx. The script downloads BepInEx once into `artifacts/cache`, refuses it unless its SHA-256 matches, and adds `BepInEx/THIRD-PARTY-NOTICES.txt` and the license texts from `tools/bundle`.
    - `CozySnacks-<version>.zip`
    - `SHA256SUMS.txt`
-3. Both zips hold a `BepInEx/plugins/...` tree, so players extract them straight into the game folder. Entry names use `/`; mod managers and Linux reject the `\` that Windows PowerShell's built-in zipping writes.
-4. Extract the framework zip into the game, start it and check the log before publishing.
+3. Every zip holds the folder tree of the game folder, so players extract it straight there. Entry names use `/`; mod managers and Linux reject the `\` that Windows PowerShell's built-in zipping writes.
+4. Extract the framework zip into the game, start it and check the log before publishing. Check the BepInEx bundle on a clean folder too: move `BepInEx`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` out of the game folder, extract the bundle, start, then put the originals back.
+
+Builds are reproducible: `EnableSourceControlManagerQueries` is off, so the commit hash does not end up in the DLL or PDB, and the same source gives the same binaries.
 5. Tag and publish: `git tag v<version>`, push the tag, then `gh release create v<version>` with the three files.
 
 ## Reading the game's code

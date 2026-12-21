@@ -2,6 +2,8 @@
 
 ## 0.1.1 (2026-12-21)
 
+- New download that includes BepInEx 5.4.23.6, so players install everything with one zip.
+
 - Save guard for chests (including their labels), the big shelf and the waiter's storage. Pack items stay in their slot while the pack is missing and show up there when it returns; if the slot was used meanwhile, they return to the inventory.
 - Fixed: removing a pack and leaving the game without saving could, after reinstalling it, give the player those items twice. Items are now set aside only when the game really saves.
 - Dev harness: `load`, `menu`, `stash`, `storages`, `touch`, `clash`, `clear` and `ledger` commands, and the game keeps running when its window is not focused.
