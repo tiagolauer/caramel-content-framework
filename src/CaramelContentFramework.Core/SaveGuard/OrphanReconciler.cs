@@ -10,13 +10,17 @@ public sealed class ReconcileOutcome<TEntry>
         IReadOnlyList<TEntry> kept,
         IReadOnlyList<StoredStack> restored,
         IReadOnlyList<StoredStack> parked,
-        IReadOnlyList<StoredStack> newlyParked)
+        IReadOnlyList<StoredStack> newlyParked,
+        IReadOnlyList<StoredStack> stillParked)
     {
         Kept = kept;
         Restored = restored;
         Parked = parked;
         NewlyParked = newlyParked;
+        StillParked = stillParked;
     }
+
+    public IReadOnlyList<StoredStack> StillParked { get; }
 
     public IReadOnlyList<TEntry> Kept { get; }
 
@@ -68,11 +72,13 @@ public static class OrphanReconciler
             }
         }
 
+        var previouslyParked = StoredStack.Merge(stillParked);
         stillParked.AddRange(newlyParked);
         return new ReconcileOutcome<TEntry>(
             kept,
             restored,
             StoredStack.Merge(stillParked),
-            StoredStack.Merge(newlyParked));
+            StoredStack.Merge(newlyParked),
+            previouslyParked);
     }
 }

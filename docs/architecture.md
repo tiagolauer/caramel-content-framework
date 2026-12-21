@@ -17,7 +17,7 @@ content packs (JSON, PNG)      C# mods
                Caramel Creek
 ```
 
-**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 77 unit tests and runs in CI. The pack validator CLI uses it, so authors get the exact errors the game would give.
+**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 91 unit tests and runs in CI. The pack validator CLI uses it, so authors get the exact errors the game would give.
 
 **Adapters** are the only code that touches the game. Each one patches a few methods with Harmony. If any of its patches fails (for example after a game update renamed a method), that adapter undoes its own patches, the report marks it disabled with the reason, and the other adapters keep working.
 
@@ -28,6 +28,7 @@ content packs (JSON, PNG)      C# mods
 | Kate's shop | `KateShopUI.BuildGoods` (postfix) | Shop listings |
 | Localization | `Loc.Activate` (postfix), `Loc.TranslateOnly` (prefix); every method of `Loc` and `SettingsPageUI` that reads `Loc.Languages` (transpiler) | Translations and new languages |
 | Save guard | `InventoryManagerNew.ApplySaveEntries` (prefix), `InventoryManagerNew.LateUpdate`, `GamePrefs.Write`, `GamePrefs.WipeSlot` (postfix), `GamePrefs.BeforeCommit` | Keep items of missing packs |
+| Save guard: chests, big shelf, waiter's storage | `ChestStorage.Write`, `ShelfStorage.Write`, `WaiterStorage.Write` (prefix and postfix), each its own adapter | Keep items of missing packs in storage |
 
 `Loc.Languages` is `static readonly`, and Mono ignores writes to it through reflection, so new languages are added by rewriting the places that read the field: each `ldsfld Loc.Languages` becomes a call that returns the extended list. If that rewrite fails, only new languages are lost; translations keep working.
 
@@ -46,17 +47,36 @@ Every game API that takes an `InventoryItemType` works with framework items beca
 
 ## Save guard
 
-When the game loads a save whose inventory has a `ccf:` item from a pack that is not installed, it would drop it silently. The guard runs before that:
+When the game loads a save with a `ccf:` item from a pack that is not installed, it drops the item, and the next save makes that permanent. The guard sits around those two moments.
 
-1. Framework items whose pack is missing are moved to the ledger file `slotN.sav.ccf.json` as **parked**.
-2. Parked items whose pack is back are added to the inventory and kept in the ledger as **pending**. The inventory is marked for saving on its first `LateUpdate` after the load, because the game only saves an inventory that changed.
-3. After a commit (`BeforeCommit`) and a successful `GamePrefs.Write` of that slot, the guard reads the inventory that was written. A pending item leaves the ledger only if it is in that data, or if the player no longer has any of it.
+The game keeps every save change in memory and writes to disk only what a commit (`GamePrefs.CommitNow`) copies. Leaving a game without a commit throws the changes away. The guard follows the same rule: nothing an item leaves behind is trusted until a commit carries it.
+
+### Inventory and basket
+
+1. On load, framework items whose pack is missing are taken out of the inventory and held in memory.
+2. At the next commit (`BeforeCommit`), held items whose ids are gone from the inventory in memory move to the ledger file `slotN.sav.ccf.json` as **parked**. Items still in that inventory stay held and the inventory is asked to save itself. If the player leaves without a commit, the file still has the items and nothing is parked.
+3. Parked items whose pack is back are added to the inventory and kept in the ledger as **pending**. The inventory is marked for saving on its first `LateUpdate` after the load, because the game only saves an inventory that changed.
+4. After a commit and a successful `GamePrefs.Write` of that slot, the guard reads the inventory that was written. A pending item leaves the ledger only if it is in that data, or if the player no longer has any of it.
+
+### Chests, the big shelf and the waiter's storage
+
+These keep their contents as text under `Chest.v1`, `Shelf.v1` and `Waiter.v1`, one `slot|id|quantity` entry per stack. The game only drops unknown ids when it rewrites that text, so the guard patches each storage's `Write`:
+
+1. Before `Write`, the text in memory is kept.
+2. After `Write`, entries of missing packs from that text go back into the new text, in the same chest and slot. When the pack returns, the game loads them where they were. The storage's `cachedRaw` is updated too, so the game does not reload it.
+3. If the slot now holds something else, the chest is gone, or the chest has a new label, the entry is held in memory and parked at the next commit, like the inventory. It comes back to the inventory when the pack returns.
+
+The food and dessert fridges only accept the game's own ingredients and desserts, so pack items never reach them.
 
 A second load in the same session does not restore pending items again. Ledgers that cannot be read are renamed aside, never overwritten. Wiping a slot deletes its ledger.
 
-Verified in the game on 2026-12-21: 8 cookies and 4 jars parked when the pack was removed, the save written without them, returned when the pack came back, written into the save, the ledger removed, and a further load with the same counts.
+Verified in the game on 2026-12-21, with the dev harness on a test save:
 
-Remaining risk: if the game crashes in the instant between writing the save and the guard rewriting its ledger, the next load restores those items once more.
+- Removing the pack and returning to the menu without a commit, then loading again: every item still in its chest, shelf and waiter slot, nothing in the ledger.
+- Removing the pack, filling the chest slot, the chest label, the shelf slot and the waiter slot those items used, and committing: 12 cookies and 7 jars parked, none left in the save; with the pack back, all 12 and 7 in the inventory, the ledger gone after the next commit.
+- Removing the pack and using only other slots: the save kept the pack items in their slots; with the pack back, each one was where it had been.
+
+Remaining risk: the ledger is written right before the game writes the save. If that write then fails for good, the next load with the pack can show those items twice.
 
 ## Extending
 

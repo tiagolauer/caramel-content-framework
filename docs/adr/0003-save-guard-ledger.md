@@ -22,5 +22,9 @@ When a pack is uninstalled, the game drops its items from the inventory on load 
 ## Consequences
 
 - Uninstalling and reinstalling a pack is lossless for the inventory and basket.
-- Chests, fridges and shelves are not covered in 0.1.0.
+- Chests, fridges and shelves are not covered in 0.1.0. Covered since ADR 0005.
 - A crash between the game's write and the ledger rewrite can restore those items twice. The window is a single file operation.
+
+## Amended by ADR 0005
+
+In 0.1.0 items were parked in the ledger as soon as the save was loaded. Leaving without a commit kept them in the save file too, so reinstalling the pack gave them twice. ADR 0005 parks them only at a commit.

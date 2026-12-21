@@ -30,6 +30,11 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const int CookieEnergy = 30;
     private const int KateBaking = 8;
     private const int KateOther = 5;
+    private const string TestChest = "ccf-test-chest";
+    private const int ClashSlot = 2;
+    private const int ShelfClashSlot = 1;
+    private const int FreeSlot = 0;
+    private const int ClearAmount = 99;
 
     private string folder = string.Empty;
     private float nextPoll;
@@ -39,6 +44,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     {
         folder = Path.Combine(Paths.BepInExRootPath, FolderName);
         Directory.CreateDirectory(folder);
+        Application.runInBackground = true;
         Report($"harness ready; write a command to {Path.Combine(folder, CommandFile)}");
     }
 
@@ -93,8 +99,37 @@ public sealed class HarnessPlugin : BaseUnityPlugin
             case "shop":
                 OpenShop();
                 break;
+            case "stash":
+                Stash();
+                break;
+            case "storages":
+                Storages();
+                break;
+            case "touch":
+                Touch();
+                break;
+            case "clash":
+                Clash();
+                break;
+            case "ledger":
+                Ledger();
+                break;
+            case "clear":
+                ChestStorage.Take(TestChest, FreeSlot, ClearAmount);
+                ChestStorage.Take(TestChest, ClashSlot, ClearAmount);
+                ChestStorage.SetLabel(TestChest, null);
+                ShelfStorage.Take(FreeSlot, ClearAmount);
+                ShelfStorage.Take(ShelfClashSlot, ClearAmount);
+                Storages();
+                break;
+            case "load":
+                Expect(parts.Length > 1 && int.TryParse(parts[1], out var slot) && GameSession.StartGame(slot, false), "loading the save started");
+                break;
+            case "menu":
+                Expect(GameSession.ReturnToMenu(), "returning to the menu without saving");
+                break;
             default:
-                Report($"unknown command '{command}'; use check, grant, count, eat, commit, lang <code>, state");
+                Report($"unknown command '{command}'; use check, grant, count, eat, commit, lang <code>, state, shop, stash, storages, touch, clash, ledger");
                 break;
         }
 
@@ -239,6 +274,78 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         var inventory = InventoryManagerNew.Instance;
         Report($"STATE slot={GamePrefs.Slot} usesFile={GamePrefs.UsesFile(GamePrefs.Slot)} loaded={inventory != null && inventory.IsLoaded} language={Loc.Language} file={(GamePrefs.HasSlot ? GamePrefs.FileOf(GamePrefs.Slot) : "-")}");
         Count();
+    }
+
+    private void Stash()
+    {
+        var database = ItemDatabase.Instance;
+        var cookie = database != null ? database.GetItemDataById(Cookie) : null;
+        var jar = database != null ? database.GetItemDataById(Jar) : null;
+        if (!Expect(cookie != null && jar != null, "pack items resolve"))
+        {
+            return;
+        }
+
+        Expect(ChestStorage.Ensure(TestChest, 1) != null, $"chest '{TestChest}' exists");
+        Expect(ChestStorage.Put(TestChest, ClashSlot, cookie, 3) == 3, $"3 cookies in chest slot {ClashSlot}");
+        ChestStorage.SetLabel(TestChest, jar);
+        Expect(ChestStorage.LabelOf(TestChest) == jar, "jar is the chest label");
+        Expect(ShelfStorage.Put(ShelfClashSlot, jar, 2) == 2, $"2 jars on shelf slot {ShelfClashSlot}");
+        Expect(WaiterStorage.StockGoods(cookie, 1) == 1, "1 cookie in the waiter's storage");
+        Storages();
+    }
+
+    private void Touch()
+    {
+        var wood = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemData(InventoryItemType.Wood) : null;
+        if (!Expect(wood != null, "wood resolves"))
+        {
+            return;
+        }
+
+        Expect(ChestStorage.Put(TestChest, FreeSlot, wood, 1) == 1, $"1 wood in chest slot {FreeSlot}");
+        Expect(ShelfStorage.Put(FreeSlot, wood, 1) == 1, $"1 wood on shelf slot {FreeSlot}");
+        Expect(WaiterStorage.StockGoods(wood, 1) == 1, "1 wood in the waiter's storage");
+        Storages();
+    }
+
+    private void Clash()
+    {
+        var wood = ItemDatabase.Instance != null ? ItemDatabase.Instance.GetItemData(InventoryItemType.Wood) : null;
+        if (!Expect(wood != null, "wood resolves"))
+        {
+            return;
+        }
+
+        Expect(ChestStorage.Put(TestChest, ClashSlot, wood, 1) == 1, $"1 wood in chest slot {ClashSlot}, where the cookies were");
+        ChestStorage.SetLabel(TestChest, wood);
+        Expect(ChestStorage.LabelOf(TestChest) == wood, "wood is the chest label");
+        Expect(ShelfStorage.Put(ShelfClashSlot, wood, 1) == 1, $"1 wood on shelf slot {ShelfClashSlot}, where the jars were");
+        Storages();
+    }
+
+    private void Storages()
+    {
+        foreach (var key in new[] { ChestStorage.SaveKey, ShelfStorage.SaveKey, WaiterStorage.SaveKey })
+        {
+            var raw = GamePrefs.GetString(key);
+            var packEntries = raw.Split(new[] { "ccf:" }, StringSplitOptions.None).Length - 1;
+            Report($"RAW {key} packIds={packEntries}: {raw}");
+        }
+
+        Report($"LIVE chest cookie={ChestStorage.CountOf(TestChest, Cookie)} label={ChestStorage.LabelOf(TestChest)?.id ?? "-"} shelf jar={ShelfStorage.CountOf(Jar)} waiter cookie={WaiterStorage.CountOf(Cookie)}");
+    }
+
+    private void Ledger()
+    {
+        if (!GamePrefs.UsesFile(GamePrefs.Slot))
+        {
+            Report("no save slot");
+            return;
+        }
+
+        var path = GamePrefs.FileOf(GamePrefs.Slot) + ".ccf.json";
+        Report(File.Exists(path) ? $"LEDGER {File.ReadAllText(path).Replace(Environment.NewLine, " ")}" : "LEDGER none");
     }
 
     private bool Expect(bool condition, string description)

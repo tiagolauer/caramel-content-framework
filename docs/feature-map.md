@@ -30,7 +30,8 @@ Update this file in the same commit whenever a content type, adapter, field, com
 | Eat for energy | Item with `food`, hotbar + E | `Adapters/FoodAdapter.cs` |
 | Kate's shop listing | Item with `shop` | `Adapters/KateShopAdapter.cs` |
 | Translated text, new languages | Game language setting | `Adapters/LocalizationAdapter.cs` |
-| Save guard | Loading a save with items of a missing pack | `Adapters/SaveGuardAdapter.cs`, `SaveGuard/`, `Core/SaveGuard/` |
+| Save guard | Loading a save with items of a missing pack | `Adapters/SaveGuardAdapter.cs`, `SaveGuard/InventoryGuard.cs`, `Core/SaveGuard/` |
+| Save guard for chests, big shelf, waiter's storage | The game rewriting one of those storages | `Adapters/StorageGuardAdapter.cs`, `SaveGuard/StorageGuard.cs`, `SaveGuard/StorageFormats.cs`, `Core/SaveGuard/HiddenEntryKeeper.cs` |
 | C# API | `CaramelContent.Api` | `Api/` |
 
 ## Tools
@@ -44,6 +45,6 @@ Update this file in the same commit whenever a content type, adapter, field, com
 
 ## How to verify
 
-- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (77 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger).
+- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (91 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger and storage entries).
 - In the game, with `CozySnacks` and the harness: `check` (22 assertions on items, shop listing, food, translations), `grant`, `eat`, `commit`, `count`, `shop`, `lang <code>`. Results in `BepInEx/ccf-dev/results.txt`.
-- Verified by hand on 2026-12-21: cookie and jar icons in the hotbar, tooltip "Biscoito de Matcha", eating with 7 + E (+30 energy, toast), buying the jar in Kate's shop (25g, delivered), save guard round trip with the pack removed and restored, Polski in the language list.
+- Verified by hand on 2026-12-21: cookie and jar icons in the hotbar, tooltip "Biscoito de Matcha", eating with 7 + E (+30 energy, toast), buying the jar in Kate's shop (25g, delivered), save guard round trip with the pack removed and restored, Polski in the language list. Storage guard with the harness (`stash`, `touch`, `clash`, `menu`, `load`): items kept in their chest, shelf and waiter slots; taken slots and labels parked and returned to the inventory; nothing parked when the game was left without a commit.

@@ -19,6 +19,8 @@ public sealed class InventoryGuard
     private readonly ContentRegistry registry;
     private readonly SaveLedgerStore store;
     private readonly IFrameworkLog log;
+    private readonly List<StoredStack> awaitingFromInventory = new();
+    private readonly List<StoredStack> awaitingFromStorage = new();
     private string? activeSlotFile;
     private OrphanLedger? activeLedger;
     private bool commitStarted;
@@ -33,6 +35,8 @@ public sealed class InventoryGuard
 
     public void BeforeInventoryLoad(InventorySaveData? data)
     {
+        awaitingFromInventory.Clear();
+        awaitingFromStorage.Clear();
         if (data is null || !GamePrefs.UsesFile(GamePrefs.Slot))
         {
             return;
@@ -63,12 +67,37 @@ public sealed class InventoryGuard
         items.AddRange(outcome.Restored.Select(stack => new InventorySaveEntry { id = stack.ItemId, quantity = stack.Quantity, slotIndex = AnySlot }));
         data.items = items;
 
-        ledger.Replace(Container, outcome.Parked.Concat(parkedBasket), outcome.Restored.Concat(stillPending));
+        ledger.Replace(Container, outcome.StillParked, outcome.Restored.Concat(stillPending));
+        awaitingFromInventory.AddRange(outcome.NewlyParked.Concat(parkedBasket));
         activeSlotFile = slotFile;
         activeLedger = ledger;
-        flushRequested |= outcome.Restored.Count > 0;
+        flushRequested |= outcome.Restored.Count > 0 || awaitingFromInventory.Count > 0;
         Persist();
         Report(outcome.NewlyParked.Concat(parkedBasket), outcome.Restored);
+    }
+
+    public void HoldUntilCommit(IReadOnlyList<StoredStack> stacks, string origin)
+    {
+        if (stacks.Count == 0)
+        {
+            return;
+        }
+
+        if (activeLedger is null || activeSlotFile is null || activeSlotFile != CurrentSlotFile())
+        {
+            foreach (var stack in stacks)
+            {
+                log.Error($"Save guard is off for this save: {stack.Quantity} x {stack.ItemId} taken out of the {origin} will be lost when the game saves.");
+            }
+
+            return;
+        }
+
+        awaitingFromStorage.AddRange(stacks);
+        foreach (var stack in stacks)
+        {
+            log.Warning($"Save guard took {stack.Quantity} x {stack.ItemId} out of the {origin}: its place was used while its pack is missing. It comes back to the inventory when the pack returns.");
+        }
     }
 
     public void AfterInventoryLateUpdate(InventoryManagerNew inventory)
@@ -84,7 +113,13 @@ public sealed class InventoryGuard
 
     public void BeforeCommit()
     {
-        if (activeLedger is not null && activeLedger.HasPending)
+        if (activeLedger is null || activeSlotFile is null || activeSlotFile != CurrentSlotFile())
+        {
+            return;
+        }
+
+        ParkAwaitingItems();
+        if (activeLedger.HasPending)
         {
             commitStarted = true;
         }
@@ -98,10 +133,16 @@ public sealed class InventoryGuard
         }
 
         commitStarted = false;
-        var stored = StoredIds(slot);
+        var stored = IdsIn(GamePrefs.GetStringFor(slot, InventoryKey));
         if (stored.IsFailure)
         {
             log.Warning($"Save guard keeps the returned items on hold: {stored.Error}");
+            return;
+        }
+
+        if (stored.Value.Count == 0)
+        {
+            log.Warning("Save guard keeps the returned items on hold: the saved inventory could not be read back");
             return;
         }
 
@@ -120,6 +161,8 @@ public sealed class InventoryGuard
             activeLedger = null;
             commitStarted = false;
             flushRequested = false;
+            awaitingFromInventory.Clear();
+            awaitingFromStorage.Clear();
         }
 
         var deleted = store.Delete(slotFile);
@@ -129,21 +172,69 @@ public sealed class InventoryGuard
         }
     }
 
-    private static Result<HashSet<string>> StoredIds(int slot)
+    private void ParkAwaitingItems()
     {
-        var json = GamePrefs.GetStringFor(slot, InventoryKey);
+        if (awaitingFromInventory.Count == 0 && awaitingFromStorage.Count == 0)
+        {
+            return;
+        }
+
+        var ready = new List<StoredStack>(awaitingFromStorage);
+        awaitingFromStorage.Clear();
+
+        if (awaitingFromInventory.Count > 0)
+        {
+            var inSave = IdsIn(GamePrefs.GetString(InventoryKey));
+            if (inSave.IsFailure)
+            {
+                log.Warning($"Save guard keeps items from missing packs on hold: {inSave.Error}");
+            }
+            else
+            {
+                var stillInSave = awaitingFromInventory.Where(stack => inSave.Value.Contains(stack.ItemId)).ToList();
+                ready.AddRange(awaitingFromInventory.Where(stack => !inSave.Value.Contains(stack.ItemId)));
+                awaitingFromInventory.Clear();
+                awaitingFromInventory.AddRange(stillInSave);
+                flushRequested |= stillInSave.Count > 0;
+            }
+        }
+
+        if (ready.Count == 0)
+        {
+            return;
+        }
+
+        activeLedger!.Replace(Container, activeLedger.ParkedIn(Container).Concat(ready), activeLedger.PendingIn(Container));
+        Persist();
+    }
+
+    private static string? CurrentSlotFile() =>
+        GamePrefs.UsesFile(GamePrefs.Slot) ? GamePrefs.FileOf(GamePrefs.Slot) : null;
+
+    private static Result<HashSet<string>> IdsIn(string json)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
         if (string.IsNullOrEmpty(json))
         {
-            return Result<HashSet<string>>.Fail("the saved inventory could not be read back");
+            return Result<HashSet<string>>.Ok(ids);
         }
 
-        var data = JsonUtility.FromJson<InventorySaveData>(json);
+        InventorySaveData? data;
+        try
+        {
+            data = JsonUtility.FromJson<InventorySaveData>(json);
+        }
+        catch (ArgumentException exception)
+        {
+            return Result<HashSet<string>>.Fail($"the inventory in the save could not be parsed: {exception.Message}");
+        }
+
         if (data is null)
         {
-            return Result<HashSet<string>>.Fail("the saved inventory could not be parsed");
+            return Result<HashSet<string>>.Fail("the inventory in the save could not be parsed");
         }
 
-        var ids = new HashSet<string>((data.items ?? new List<InventorySaveEntry>()).Select(entry => entry.id), StringComparer.Ordinal);
+        ids.UnionWith((data.items ?? new List<InventorySaveEntry>()).Where(entry => entry is not null).Select(entry => entry.id));
         if (!string.IsNullOrEmpty(data.basketId))
         {
             ids.Add(data.basketId);

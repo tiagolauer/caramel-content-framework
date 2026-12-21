@@ -47,8 +47,18 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `shop` | Opens Kate's shop window |
 | `lang <code>` | Switches the language and prints the cookie's name |
 | `state` | Prints the slot, save file and language |
+| `load <slot>` | Loads a save from the main menu |
+| `menu` | Returns to the main menu without saving |
+| `stash` | Puts 3 cookies in slot 2 of a test chest, the jar as its label, 2 jars on shelf slot 1 and 1 cookie in the waiter's storage |
+| `storages` | Prints the saved text of the chests, the shelf and the waiter's storage, and what the game sees in them |
+| `touch` | Adds wood to free slots, so the game rewrites each storage |
+| `clash` | Puts wood in the slots and the label the pack items used |
+| `clear` | Empties the test chest and the shelf slots used above |
+| `ledger` | Prints the save guard file of the current slot |
 
-Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
+Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. The harness turns on `Application.runInBackground`, so the game keeps running while its window is not focused. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
+
+A save guard round trip: `stash`, `commit`, quit, move the pack out of `BepInEx/plugins`, start, `load 3`, then `touch` or `clash`, `commit`, quit, move the pack back, start, `load 3`, `storages`, `count`.
 
 ## Versioning
 
