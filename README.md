@@ -1,14 +1,14 @@
-# Caramel Content Framework
+﻿# Caramel Content Framework
 
 Add new content to [Caramel Creek](https://store.steampowered.com/app/3672660) with JSON and PNG files, no code required. Mods that need logic get a small C# API on top of the same engine.
 
-Version 0.1.0 adds:
+What packs can add:
 
 - **Items** with their own icon, name, description, stack size and category
 - **Food** that the player can eat from the hotbar for energy
 - **Kate's shop** listings, restocked daily like the game's own goods
 - **Translations** for any text, including your items, plus new languages
-- **Save guard**: uninstalling a pack never deletes the player's items. They are set aside and come back when the pack returns.
+- **Save guard**: uninstalling a pack never deletes the player's items, in the inventory, the basket, chests, the big shelf or the waiter's storage. They come back when the pack returns.
 
 ## For players
 
@@ -24,7 +24,7 @@ To uninstall, delete `BepInEx/plugins/CaramelContentFramework` and the pack fold
 
 If something breaks, remove your mods and try again before reporting it to the game's developer. Problems that only happen with this framework go to [Issues](https://github.com/tiagolauer/caramel-content-framework/issues).
 
-Known limits: items left in chests, the fridge or on shelves are not covered by the save guard yet; Chinese, Japanese and Korean text won't show until a font is added; baking items appear once Kate's baking tab opens in your save.
+Known limits: decor placed in the world is not covered by the save guard yet; Chinese, Japanese and Korean text won't show until a font is added; baking items appear once Kate's baking tab opens in your save.
 
 ## For pack authors
 

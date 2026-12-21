@@ -1,4 +1,4 @@
-# Authoring guide
+﻿# Authoring guide
 
 Everything a content pack can contain in format 1.
 
@@ -105,7 +105,7 @@ When a save is loaded, items from packs that are not installed are moved to `slo
 
 Covered in 0.1.0: the inventory and the basket.
 
-From the next version, also chests (including their labels), the big shelf and the waiter's storage. Items there stay in their slot while the pack is missing and show up in the same place when it returns. If the player fills that slot in the meantime, the item returns to the inventory instead. The food and dessert fridges only take the game's own ingredients and desserts, so pack items never end up there.
+From 0.1.1, also chests (including their labels), the big shelf and the waiter's storage. Items there stay in their slot while the pack is missing and show up in the same place when it returns. If the player fills that slot in the meantime, the item returns to the inventory instead. The food and dessert fridges only take the game's own ingredients and desserts, so pack items never end up there.
 
 Removing the framework itself is different: nothing guards the save then, and the game drops pack items on its next save.
 

@@ -1,6 +1,6 @@
-# Changelog
+﻿# Changelog
 
-## Unreleased
+## 0.1.1 (2026-12-21)
 
 - Save guard for chests (including their labels), the big shelf and the waiter's storage. Pack items stay in their slot while the pack is missing and show up there when it returns; if the slot was used meanwhile, they return to the inventory.
 - Fixed: removing a pack and leaving the game without saving could, after reinstalling it, give the player those items twice. Items are now set aside only when the game really saves.
