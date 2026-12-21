@@ -25,6 +25,8 @@ Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5
 2. Start the game once.
 3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items; `WinterTreats-<version>.zip` adds eleven winter foods, three of them on Kate's New Year tab.
 
+The same downloads are on [Nexus Mods](https://www.nexusmods.com/mods/1?game_id=11683). That page opens once Nexus approves Caramel Creek as a game; until then, use Releases.
+
 After launching, `BepInEx/CaramelContentFramework/report.txt` lists every pack, item and problem found.
 
 To uninstall, delete `BepInEx/plugins/CaramelContentFramework` and the pack folders. Removing a pack is safe: its items in your inventory and basket are kept aside and come back if you reinstall it. Removing the framework itself is not: the game drops items it doesn't know on the next save, so sell or drop pack items first.

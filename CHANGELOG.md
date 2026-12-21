@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Dev harness: `shot` and `record` commands save screenshots and frame sequences of the running game, for the pictures and clips on the mod pages.
-- The README shows the Winter Treats pack in game.
+- The README shows the Winter Treats pack in game and links to the Nexus Mods page.
 
 ## 0.1.2 (2026-12-21)
 
