@@ -12,11 +12,19 @@ Version 0.1.0 adds:
 
 ## For players
 
+Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5.4.23.6. Back up your saves first: `%LocalAppData%\..\LocalLow\Biruk Okami\Caramel Creek\Saves`.
+
 1. Install [BepInEx 5.4.23.6 or newer](https://github.com/BepInEx/BepInEx/releases) (x64) into the game folder and run the game once.
 2. Download `CaramelContentFramework-<version>.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder.
 3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items.
 
 After launching, `BepInEx/CaramelContentFramework/report.txt` lists every pack, item and problem found.
+
+To uninstall, delete `BepInEx/plugins/CaramelContentFramework` and the pack folders. Removing a pack is safe: its items in your inventory and basket are kept aside and come back if you reinstall it. Removing the framework itself is not: the game drops items it doesn't know on the next save, so sell or drop pack items first.
+
+If something breaks, remove your mods and try again before reporting it to the game's developer. Problems that only happen with this framework go to [Issues](https://github.com/tiagolauer/caramel-content-framework/issues).
+
+Known limits: items left in chests, the fridge or on shelves are not covered by the save guard yet; Chinese, Japanese and Korean text won't show until a font is added; baking items appear once Kate's baking tab opens in your save.
 
 ## For pack authors
 
