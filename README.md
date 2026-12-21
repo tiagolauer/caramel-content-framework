@@ -17,7 +17,7 @@ Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5
 1. Download `CaramelContentFramework-<version>-with-BepInEx.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder, next to `CaramelCreek.exe`. It includes [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6, unmodified.
    Already have BepInEx 5.4.23.6 or newer (x64)? Use `CaramelContentFramework-<version>.zip` instead, so your BepInEx is kept.
 2. Start the game once.
-3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items.
+3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items; `WinterTreats-<version>.zip` adds eleven winter foods, three of them on Kate's New Year tab.
 
 After launching, `BepInEx/CaramelContentFramework/report.txt` lists every pack, item and problem found.
 
@@ -25,7 +25,7 @@ To uninstall, delete `BepInEx/plugins/CaramelContentFramework` and the pack fold
 
 If something breaks, remove your mods and try again before reporting it to the game's developer. Problems that only happen with this framework go to [Issues](https://github.com/tiagolauer/caramel-content-framework/issues).
 
-Known limits: decor placed in the world is not covered by the save guard yet; Chinese, Japanese and Korean text won't show until a font is added; baking items appear once Kate's baking tab opens in your save.
+Known limits: decor placed in the world is not covered by the save guard yet; Chinese, Japanese and Korean text won't show until a font is added; baking items appear once Kate's baking tab opens in your save, and New Year items from day 22 of winter.
 
 ## For pack authors
 
@@ -54,7 +54,7 @@ CozySnacks/
 }
 ```
 
-Start from [`examples/CozySnacks`](examples/CozySnacks) and read the [authoring guide](docs/authoring-guide.md). Check a pack without opening the game:
+Start from [`examples/CozySnacks`](examples/CozySnacks) and read the [authoring guide](docs/authoring-guide.md). [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab. Check a pack without opening the game:
 
 ```
 dotnet run --project tools/PackValidator -- path/to/your/packs

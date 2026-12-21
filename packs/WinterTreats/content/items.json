@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "id": "hot_cocoa",
+      "name": "Hot Cocoa",
+      "description": "A mug of thick cocoa under whipped cream and marshmallows. Select it on the hotbar and press E to eat it: +40 energy.",
+      "icon": "assets/hot_cocoa.png",
+      "food": { "energy": 40 },
+      "shop": { "price": 18, "dailyStock": 8, "category": "other" }
+    },
+    {
+      "id": "spiced_cider",
+      "name": "Spiced Apple Cider",
+      "description": "Hot apple cider with a cinnamon stick and a slice of orange. Select it on the hotbar and press E to eat it: +35 energy.",
+      "icon": "assets/spiced_cider.png",
+      "food": { "energy": 35 },
+      "shop": { "price": 16, "dailyStock": 8, "category": "other" }
+    },
+    {
+      "id": "peppermint_bark",
+      "name": "Peppermint Bark",
+      "description": "Dark chocolate under white chocolate and crushed candy cane. Select it on the hotbar and press E to eat it: +20 energy.",
+      "icon": "assets/peppermint_bark.png",
+      "food": { "energy": 20 },
+      "shop": { "price": 9, "dailyStock": 8, "category": "other" }
+    },
+    {
+      "id": "sugar_cookie_star",
+      "name": "Sugar Cookie Star",
+      "description": "A star-shaped sugar cookie with white icing and sprinkles. Select it on the hotbar and press E to eat it: +25 energy.",
+      "icon": "assets/sugar_cookie_star.png",
+      "food": { "energy": 25 },
+      "shop": { "price": 11, "dailyStock": 8, "category": "other" }
+    },
+    {
+      "id": "snowball_truffle",
+      "name": "Snowball Truffle",
+      "description": "A chocolate truffle rolled in coconut, like a little snowball. Select it on the hotbar and press E to eat it: +30 energy.",
+      "icon": "assets/snowball_truffle.png",
+      "food": { "energy": 30 },
+      "shop": { "price": 14, "dailyStock": 8, "category": "other" }
+    },
+    {
+      "id": "panettone_slice",
+      "name": "Panettone Slice",
+      "description": "A tall slice of panettone with raisins and candied orange. Select it on the hotbar and press E to eat it: +45 energy.",
+      "icon": "assets/panettone_slice.png",
+      "food": { "energy": 45 },
+      "shop": { "price": 20, "dailyStock": 6, "category": "other" }
+    },
+    {
+      "id": "rabanada",
+      "name": "Rabanada",
+      "description": "Bread soaked in milk, fried and dusted with cinnamon sugar, the way they make it at Christmas in Brazil. Select it on the hotbar and press E to eat it: +45 energy.",
+      "icon": "assets/rabanada.png",
+      "food": { "energy": 45 },
+      "shop": { "price": 20, "dailyStock": 6, "category": "other" }
+    },
+    {
+      "id": "cinnamon_star_bread",
+      "name": "Cinnamon Star Bread",
+      "description": "Soft bread braided into a star around a swirl of cinnamon sugar. Select it on the hotbar and press E to eat it: +50 energy.",
+      "icon": "assets/cinnamon_star_bread.png",
+      "food": { "energy": 50 },
+      "shop": { "price": 23, "dailyStock": 5, "category": "other" }
+    },
+    {
+      "id": "midnight_grapes",
+      "name": "Twelve Midnight Grapes",
+      "description": "One grape for each stroke of midnight. Finish them before the last one and the year is yours. Select it on the hotbar and press E to eat it: +60 energy.",
+      "icon": "assets/midnight_grapes.png",
+      "food": { "energy": 60 },
+      "shop": { "price": 32, "dailyStock": 3, "category": "newYear" }
+    },
+    {
+      "id": "lentil_stew",
+      "name": "Lucky Lentil Stew",
+      "description": "Lentils with sausage, eaten on the first night of the year so money keeps coming. Select it on the hotbar and press E to eat it: +70 energy.",
+      "icon": "assets/lentil_stew.png",
+      "food": { "energy": 70 },
+      "shop": { "price": 38, "dailyStock": 3, "category": "newYear" }
+    },
+    {
+      "id": "countdown_cake",
+      "name": "Countdown Cake",
+      "description": "A small chocolate cake with a sparkler, made for the last minute of the year. Select it on the hotbar and press E to eat it: +80 energy.",
+      "icon": "assets/countdown_cake.png",
+      "food": { "energy": 80 },
+      "shop": { "price": 45, "dailyStock": 2, "category": "newYear" }
+    }
+  ]
+}

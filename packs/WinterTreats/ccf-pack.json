@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "tiagolauer.wintertreats",
+  "name": "Winter Treats",
+  "version": "1.0.0",
+  "author": "Tiago Lauer",
+  "description": "Eleven winter snacks and drinks on Kate's shelf. Three of them only show up on her New Year tab, from day 22 of winter.",
+  "framework": "^0.1.2"
+}

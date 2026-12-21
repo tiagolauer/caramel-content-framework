@@ -78,12 +78,14 @@ Food is eaten from the hotbar with E, like the market snacks. Mention it in the 
 
 Lists the item on Kate's shelf. It restocks every day. A category shows only when the game has opened it for the player: early in a new game, `baking` is still closed, so its items are listed but out of sight. `other` is always visible.
 
+`newYear` (from 0.1.2) puts the item on Kate's New Year tab, next to the trees and garlands. The game opens that tab on day 22 of winter, in the game's own calendar, and keeps it open until winter ends. Outside those days the item is still listed but nobody sees it, so keep anything players need all year in another category. A pack that uses `newYear` needs `"framework": "^0.1.2"`.
+
 | Field | Required | Default | Limits |
 |---|---|---|---|
 | `price` | yes | | 1 to 100000 |
 | `dailyStock` | no | 10 | 1 to 999 |
 | `lotSize` | no | 1 | units per purchase, 1 to 99 |
-| `category` | no | `other` | `coffee`, `tea`, `pets`, `seeds`, `other`, `baking` |
+| `category` | no | `other` | `coffee`, `tea`, `pets`, `seeds`, `other`, `baking`, `newYear` |
 
 ## Translations
 

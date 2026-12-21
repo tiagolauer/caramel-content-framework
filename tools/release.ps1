@@ -6,6 +6,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Root = Split-Path -Parent $PSScriptRoot
 $PluginFolderName = 'CaramelContentFramework'
 $ExamplePackName = 'CozySnacks'
+$PacksFolder = 'packs'
 $PluginFiles = @(
     'CaramelContentFramework.dll',
     'CaramelContentFramework.pdb',
@@ -68,6 +69,10 @@ try {
     Invoke-Checked 'Core tests' { dotnet test tests/CaramelContentFramework.Core.Tests -c Release --nologo }
     Invoke-Checked 'Plugin build' { dotnet build src/CaramelContentFramework -c Release --nologo }
     Invoke-Checked 'Example pack validation' { dotnet run --project tools/PackValidator -c Release -- "examples/$ExamplePackName" }
+    $packs = @(Get-ChildItem $PacksFolder -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
+    foreach ($pack in $packs) {
+        Invoke-Checked "Pack validation: $($pack.Name)" { dotnet run --project tools/PackValidator -c Release --no-build -- $pack.FullName }
+    }
 
     $outRoot = Join-Path $Root "artifacts/release/$version"
     if (Test-Path $outRoot) { Remove-Item $outRoot -Recurse -Force }
@@ -97,6 +102,15 @@ try {
     New-Zip (Join-Path $stage 'framework') $frameworkZip
     New-Zip $bundleStage $bundleZip
     New-Zip (Join-Path $stage 'pack') $packZip
+
+    foreach ($pack in $packs) {
+        $packVersion = (Get-Content (Join-Path $pack.FullName 'ccf-pack.json') -Raw | ConvertFrom-Json).version
+        $contentStage = Join-Path $stage "packs/$($pack.Name)/BepInEx/plugins/$($pack.Name)"
+        New-Item -ItemType Directory -Path $contentStage -Force | Out-Null
+        Copy-Item (Join-Path $pack.FullName '*') $contentStage -Recurse
+        New-Zip (Join-Path $stage "packs/$($pack.Name)") (Join-Path $outRoot "$($pack.Name)-$packVersion.zip")
+    }
+
     Remove-Item $stage -Recurse -Force
 
     $sums = Get-ChildItem $outRoot -Filter '*.zip' | Sort-Object Name | ForEach-Object {

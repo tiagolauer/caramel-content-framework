@@ -15,7 +15,8 @@ public enum ShopCategoryKind
     Pets,
     Seeds,
     Other,
-    Baking
+    Baking,
+    NewYear
 }
 
 public static class ItemLimits

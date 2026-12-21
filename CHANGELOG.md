@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## 0.1.2 (2026-12-21)
+
+- New shop category `newYear`: the item goes on Kate's New Year tab, which the game opens on day 22 of winter. Packs that use it need `"framework": "^0.1.2"`.
+- Dev harness: `winter`, `wgrant` and `newyear on|off|auto` commands; `eat` takes an item id, moves the item to the hotbar if needed and drains energy first, so the gain is measured without hitting the cap.
+
 ## 0.1.1 (2026-12-21)
 
 - New download that includes BepInEx 5.4.23.6, so players install everything with one zip.

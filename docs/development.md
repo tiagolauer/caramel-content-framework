@@ -41,7 +41,10 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 |---|---|
 | `check` | Asserts items, icons, Kate's listings, food values and the Portuguese names |
 | `grant` | Adds 5 cookies and 2 jars |
-| `eat` | Spends 60 energy, holds a cookie and eats it; expects +30 |
+| `eat [id]` | Eats one of that item (the cookie by default): moves it to the hotbar if needed, drains energy to 1 and expects the item's energy back |
+| `winter` | Asserts the 11 Winter Treats items: icons, Kate's price and tab, energy, a Portuguese name |
+| `wgrant` | Adds one of each Winter Treats item |
+| `newyear on\|off\|auto` | Forces Kate's New Year tab open or closed, or gives it back to the game's calendar |
 | `commit` | Writes the save now |
 | `count` | Prints how many cookies and jars the player has |
 | `shop` | Opens Kate's shop window |
@@ -58,6 +61,8 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 
 Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. The harness turns on `Application.runInBackground`, so the game keeps running while its window is not focused. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
 
+Two things make `eat` fail that are not bugs. The game opens its pause menu when the window loses focus, and eating stops while it is open, so keep the game in front. And it does not let the player hold food during a cutscene, which includes the whole intro of a new save; `eat` lifts that flag for the test and puts it back afterwards.
+
 A save guard round trip: `stash`, `commit`, quit, move the pack out of `BepInEx/plugins`, start, `load 3`, then `touch` or `clash`, `commit`, quit, move the pack back, start, `load 3`, `storages`, `count`.
 
 ## Versioning
@@ -69,10 +74,11 @@ The version lives in `Directory.Build.props` and `src/CaramelContentFramework/Pl
 CI cannot build the plugin, because it compiles against the game's assemblies, which are not ours to upload. Releases are built on a machine with the game installed:
 
 1. Update the version in both places and the date in `CHANGELOG.md`, then commit.
-2. Run `powershell -File tools/release.ps1`. It refuses uncommitted changes, checks that both version numbers match, runs the Core tests, builds the plugin, validates the example pack and writes to `artifacts/release/<version>/`:
+2. Run `powershell -File tools/release.ps1`. It refuses uncommitted changes, checks that both version numbers match, runs the Core tests, builds the plugin, validates the example pack and every pack in `packs/`, and writes to `artifacts/release/<version>/`:
    - `CaramelContentFramework-<version>.zip`
    - `CaramelContentFramework-<version>-with-BepInEx.zip`: the framework plus BepInEx 5.4.23.6, for players without BepInEx. The script downloads BepInEx once into `artifacts/cache`, refuses it unless its SHA-256 matches, and adds `BepInEx/THIRD-PARTY-NOTICES.txt` and the license texts from `tools/bundle`.
    - `CozySnacks-<version>.zip`
+   - `<Pack>-<pack version>.zip` for each folder in `packs/`, such as `WinterTreats-1.0.0.zip`. These are content packs published on their own, with the version from their `ccf-pack.json`.
    - `SHA256SUMS.txt`
 3. Every zip holds the folder tree of the game folder, so players extract it straight there. Entry names use `/`; mod managers and Linux reject the `\` that Windows PowerShell's built-in zipping writes.
 4. Extract the framework zip into the game, start it and check the log before publishing. Check the BepInEx bundle on a clean folder too: move `BepInEx`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version` and `changelog.txt` out of the game folder, extract the bundle, start, then put the originals back.

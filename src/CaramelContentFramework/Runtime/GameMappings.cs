@@ -29,6 +29,7 @@ public static class GameMappings
         ShopCategoryKind.Pets => KatePets,
         ShopCategoryKind.Seeds => KateSeeds,
         ShopCategoryKind.Baking => KateBaking,
+        ShopCategoryKind.NewYear => KateNewYear,
         _ => KateOther
     };
 

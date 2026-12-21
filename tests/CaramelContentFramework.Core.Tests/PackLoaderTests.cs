@@ -34,6 +34,39 @@ public sealed class PackLoaderTests
         Assert.Equal(ItemLimits.DefaultDailyStock, item.Shop.DailyStock);
     }
 
+    [Theory]
+    [InlineData("newYear")]
+    [InlineData("new_year")]
+    [InlineData("NewYear")]
+    public void ReadsTheNewYearShopCategory(string spelling)
+    {
+        var fileSystem = PackWith(
+            "Snacks",
+            Manifest("tester.snacks"),
+            ("content/items.json", Items(Cookie.Replace("\"baking\"", $"\"{spelling}\""))),
+            ("assets/cookie.png", "png"));
+
+        var report = Load(fileSystem);
+
+        Assert.False(report.Diagnostics.HasErrors, string.Join("\n", report.Diagnostics.All));
+        Assert.Equal(ShopCategoryKind.NewYear, Assert.Single(report.Items).Shop!.Category);
+    }
+
+    [Fact]
+    public void RejectsAnUnknownShopCategoryAndNamesTheValidOnes()
+    {
+        var fileSystem = PackWith(
+            "Snacks",
+            Manifest("tester.snacks"),
+            ("content/items.json", Items(Cookie.Replace("\"baking\"", "\"christmas\""))),
+            ("assets/cookie.png", "png"));
+
+        var report = Load(fileSystem);
+
+        var error = Assert.Single(report.Diagnostics.All, diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains("newYear", error.Message);
+    }
+
     [Fact]
     public void SkipsOnlyTheBrokenItem()
     {

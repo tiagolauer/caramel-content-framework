@@ -39,12 +39,12 @@ Update this file in the same commit whenever a content type, adapter, field, com
 | Tool | Command | Code |
 |---|---|---|
 | Pack validator | `dotnet run --project tools/PackValidator -- <folder>` | `tools/PackValidator/Program.cs` |
-| Release zips (framework, framework with BepInEx, example pack) and checksums | `powershell -File tools/release.ps1` | `tools/release.ps1` |
+| Release zips (framework, framework with BepInEx, example pack, each pack in `packs/`) and checksums | `powershell -File tools/release.ps1` | `tools/release.ps1` |
 | In-game test harness (never shipped) | Deploy, then write a command to `BepInEx/ccf-dev/command.txt` | `tools/DevHarness/HarnessPlugin.cs` |
 | Plugins survive a game start | Automatic | `Runtime/SessionKeeper.cs` |
 
 ## How to verify
 
-- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (91 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger and storage entries).
-- In the game, with `CozySnacks` and the harness: `check` (22 assertions on items, shop listing, food, translations), `grant`, `eat`, `commit`, `count`, `shop`, `lang <code>`. Results in `BepInEx/ccf-dev/results.txt`.
+- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (95 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger and storage entries).
+- In the game, with `CozySnacks` and the harness: `check` (22 assertions on items, shop listing, food, translations), `grant`, `eat [id]`, `commit`, `count`, `shop`, `lang <code>`; with `WinterTreats`: `winter` (38 assertions), `wgrant`, `newyear on|off|auto`. Results in `BepInEx/ccf-dev/results.txt`.
 - Verified by hand on 2026-12-21: cookie and jar icons in the hotbar, tooltip "Biscoito de Matcha", eating with 7 + E (+30 energy, toast), buying the jar in Kate's shop (25g, delivered), save guard round trip with the pack removed and restored, Polski in the language list. Storage guard with the harness (`stash`, `touch`, `clash`, `menu`, `load`): items kept in their chest, shelf and waiter slots; taken slots and labels parked and returned to the inventory; nothing parked when the game was left without a commit.

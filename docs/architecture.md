@@ -17,7 +17,7 @@ content packs (JSON, PNG)      C# mods
                Caramel Creek
 ```
 
-**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 91 unit tests and runs in CI. The pack validator CLI uses it, so authors get the exact errors the game would give.
+**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 95 unit tests and runs in CI. The pack validator CLI uses it, so authors get the exact errors the game would give.
 
 **Adapters** are the only code that touches the game. Each one patches a few methods with Harmony. If any of its patches fails (for example after a game update renamed a method), that adapter undoes its own patches, the report marks it disabled with the reason, and the other adapters keep working.
 

@@ -20,7 +20,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const string ResultFile = "results.txt";
     private const float PollSeconds = 0.5f;
     private const float EatTimeoutSeconds = 20f;
-    private const int EnergyToSpend = 60;
+    private const int EnergyLeftBeforeEating = 1;
 
     private const string Cookie = "ccf:tiagolauer.cozysnacks/matcha_cookie";
     private const string Jar = "ccf:tiagolauer.cozysnacks/caramel_jar";
@@ -35,6 +35,47 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const int ShelfClashSlot = 1;
     private const int FreeSlot = 0;
     private const int ClearAmount = 99;
+    private const int KateNewYear = 6;
+    private const int IconSize = 32;
+    private const string WinterPack = "tiagolauer.wintertreats";
+    private const string WinterPrefix = "ccf:tiagolauer.wintertreats/";
+    private const string HotCocoaPortuguese = "Chocolate Quente";
+
+    private static readonly WinterTreat[] WinterTreats =
+    {
+        new("hot_cocoa", 18, 40, KateOther),
+        new("spiced_cider", 16, 35, KateOther),
+        new("peppermint_bark", 9, 20, KateOther),
+        new("sugar_cookie_star", 11, 25, KateOther),
+        new("snowball_truffle", 14, 30, KateOther),
+        new("panettone_slice", 20, 45, KateOther),
+        new("rabanada", 20, 45, KateOther),
+        new("cinnamon_star_bread", 23, 50, KateOther),
+        new("midnight_grapes", 32, 60, KateNewYear),
+        new("lentil_stew", 38, 70, KateNewYear),
+        new("countdown_cake", 45, 80, KateNewYear)
+    };
+
+    private sealed class WinterTreat
+    {
+        public WinterTreat(string name, int price, int energy, int kateCategory)
+        {
+            Name = name;
+            Price = price;
+            Energy = energy;
+            KateCategory = kateCategory;
+        }
+
+        public string Name { get; }
+
+        public int Price { get; }
+
+        public int Energy { get; }
+
+        public int KateCategory { get; }
+
+        public string Id => WinterPrefix + Name;
+    }
 
     private string folder = string.Empty;
     private float nextPoll;
@@ -85,7 +126,16 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 Count();
                 break;
             case "eat":
-                yield return Eat();
+                yield return Eat(parts.Length > 1 ? parts[1] : Cookie);
+                break;
+            case "winter":
+                RunWinterChecks();
+                break;
+            case "wgrant":
+                GrantWinterTreats();
+                break;
+            case "newyear":
+                ForceNewYear(parts.Length > 1 ? parts[1].ToLowerInvariant() : "auto");
                 break;
             case "commit":
                 Expect(GamePrefs.CommitNow(), "GamePrefs.CommitNow wrote the save");
@@ -129,7 +179,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 Expect(GameSession.ReturnToMenu(), "returning to the menu without saving");
                 break;
             default:
-                Report($"unknown command '{command}'; use check, grant, count, eat, commit, lang <code>, state, shop, stash, storages, touch, clash, ledger");
+                Report($"unknown command '{command}'; use check, grant, count, eat [id], commit, lang <code>, state, shop, stash, storages, touch, clash, ledger, clear, load <slot>, menu, winter, wgrant, newyear on|off|auto");
                 break;
         }
 
@@ -162,7 +212,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         var jarGood = goods.FirstOrDefault(good => good.id == Jar);
         Expect(cookieGood != null && cookieGood.unitPrice == CookiePrice && cookieGood.category == KateBaking && cookieGood.itemType == cookieType, "Kate sells the cookie (14g, baking)");
         Expect(jarGood != null && jarGood.unitPrice == JarPrice && jarGood.category == KateOther && jarGood.itemType == jarType, "Kate sells the jar (25g, other)");
-        Expect(goods.Count(good => good.id.StartsWith("ccf:", StringComparison.Ordinal)) == 2, "no duplicated listings");
+        Expect(goods.Count(good => good.id == Cookie || good.id == Jar) == 2, "no duplicated listings");
         var stocked = KateShopUI.BuildGoods(null, null, true);
         Expect(stocked.All(good => good.id != Cookie && good.id != Jar), "stocked-only list follows the game's category filter");
 
@@ -214,7 +264,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         Report($"COUNT cookie={inventory.GetAmount(cookieType)} jar={inventory.GetAmount(jarType)} slot={GamePrefs.Slot}");
     }
 
-    private IEnumerator Eat()
+    private IEnumerator Eat(string id)
     {
         var inventory = InventoryManagerNew.Instance;
         var energy = PlayerEnergy.Instance;
@@ -223,19 +273,43 @@ public sealed class HarnessPlugin : BaseUnityPlugin
             yield break;
         }
 
-        CaramelContent.Api.TryGetItemType(Cookie, out var cookieType);
-        var slot = inventory!.items.FindIndex(entry => entry.itemData != null && entry.itemData.itemType == cookieType);
-        if (!Expect(slot >= 0, "a cookie is in the inventory"))
+        if (!Expect(CaramelContent.Api.TryGetItemType(id, out var foodType), $"{id} has a runtime type"))
         {
             yield break;
         }
 
-        energy!.UseEnergy(EnergyToSpend);
+        var slot = inventory!.items.FindIndex(entry => entry.itemData != null && entry.itemData.itemType == foodType);
+        if (!Expect(slot >= 0, $"{id} is in the inventory"))
+        {
+            yield break;
+        }
+
+        if (slot >= InventoryManagerNew.HotbarSlotCount)
+        {
+            var hotbarSlot = InventoryManagerNew.HotbarSlotCount - 1;
+            inventory.MoveOrMerge(slot, hotbarSlot);
+            slot = hotbarSlot;
+            Expect(inventory.items[slot].itemData != null && inventory.items[slot].itemData.itemType == foodType, $"{id} moved to hotbar slot {slot}");
+        }
+
+        var pausedCutscene = CutsceneState.IsActive;
+        if (pausedCutscene)
+        {
+            CutsceneState.End();
+            Report("cutscene flag lifted for the test; it comes back after eating");
+        }
+
+        var expected = MarketItems.EnergyOf(foodType);
+        energy!.UseEnergy(Math.Max(0, energy.CurrentEnergy - EnergyLeftBeforeEating));
         inventory.SetSelectedIndex(slot);
         yield return null;
-        var cookiesBefore = inventory.GetAmount(cookieType);
+        var amountBefore = inventory.GetAmount(foodType);
         var energyBefore = energy.CurrentEnergy;
-        Expect(MarketFood.Held == cookieType, "the cookie is held");
+        if (!Expect(MarketFood.Held == foodType, $"{id} is held"))
+        {
+            Report($"HANDS selected={MarketFood.SelectedType()} cutscene={CutsceneState.IsActive} tool={(ToolManager.Instance != null ? ToolManager.Instance.CurrentTool.ToString() : "-")} busy={PlayerHands.IsBusy} drinking={PlayerDrinking.IsDrinking} mayHold={MarketFood.HandsMayHold()}");
+        }
+
         Expect(MarketFood.TryEat(), "eating started");
         var deadline = Time.unscaledTime + EatTimeoutSeconds;
         while (MarketFood.Eating && Time.unscaledTime < deadline)
@@ -244,8 +318,76 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         }
 
         Expect(!MarketFood.Eating, "eating finished");
-        Expect(inventory.GetAmount(cookieType) == cookiesBefore - 1, "one cookie was eaten");
-        Expect(energy.CurrentEnergy - energyBefore == CookieEnergy, $"energy +{CookieEnergy} (from {energyBefore} to {energy.CurrentEnergy})");
+        Expect(inventory.GetAmount(foodType) == amountBefore - 1, $"one {id} was eaten");
+        Expect(energy.CurrentEnergy - energyBefore == expected, $"energy +{expected} (from {energyBefore} to {energy.CurrentEnergy})");
+        if (pausedCutscene)
+        {
+            CutsceneState.Begin();
+        }
+    }
+
+    private void RunWinterChecks()
+    {
+        var api = CaramelContent.Api;
+        Expect(api.LoadedPackIds.Contains(WinterPack), $"pack {WinterPack} is loaded");
+        var database = ItemDatabase.Instance;
+        if (!Expect(database != null, "ItemDatabase exists"))
+        {
+            return;
+        }
+
+        var goods = KateShopUI.BuildGoods(null, null, false);
+        foreach (var treat in WinterTreats)
+        {
+            var resolved = api.TryGetItemType(treat.Id, out var type);
+            var data = resolved ? database!.GetItemData(type) : null;
+            var good = goods.FirstOrDefault(candidate => candidate.id == treat.Id);
+            Expect(
+                data != null && data.icon != null && data.icon.texture.width == IconSize && data.icon.texture.height == IconSize,
+                $"{treat.Name}: item data with a {IconSize} px icon");
+            Expect(
+                good != null && good.unitPrice == treat.Price && good.category == treat.KateCategory && good.itemType == type,
+                $"{treat.Name}: Kate sells it for {treat.Price}g in category {treat.KateCategory} (got {good?.unitPrice}g, {good?.category})");
+            Expect(
+                resolved && MarketItems.IsFood(type) && MarketItems.EnergyOf(type) == treat.Energy,
+                $"{treat.Name}: food with {treat.Energy} energy (got {(resolved ? MarketItems.EnergyOf(type) : 0)})");
+        }
+
+        Expect(goods.Count(good => good.id.StartsWith(WinterPrefix, StringComparison.Ordinal)) == WinterTreats.Length, "no duplicated winter listings");
+        var stocked = KateShopUI.BuildGoods(null, null, true);
+        Expect(stocked.All(good => !good.id.StartsWith(WinterPrefix, StringComparison.Ordinal)), "stocked-only list leaves the winter treats out");
+        Report($"NEWYEAR onSale={NewYearShelf.OnSale} force={NewYearShelf.ForceOpen?.ToString() ?? "auto"}");
+
+        var original = Loc.Language;
+        Loc.SetLanguage("pt");
+        var cocoa = api.TryGetItemType(WinterTreats[0].Id, out var cocoaType) ? database!.GetItemData(cocoaType) : null;
+        Expect(cocoa != null && cocoa.DisplayName == HotCocoaPortuguese, $"Portuguese name is '{HotCocoaPortuguese}' (got '{cocoa?.DisplayName}')");
+        Loc.SetLanguage(original);
+    }
+
+    private void GrantWinterTreats()
+    {
+        var inventory = InventoryManagerNew.Instance;
+        if (!Expect(inventory != null && inventory.IsLoaded, "a save is loaded"))
+        {
+            return;
+        }
+
+        foreach (var treat in WinterTreats)
+        {
+            Expect(CaramelContent.Api.TryGetItemType(treat.Id, out var type) && inventory!.AddItem(type, 1), $"added 1 {treat.Name}");
+        }
+    }
+
+    private void ForceNewYear(string mode)
+    {
+        NewYearShelf.ForceOpen = mode switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => null
+        };
+        Report($"NEWYEAR onSale={NewYearShelf.OnSale} force={NewYearShelf.ForceOpen?.ToString() ?? "auto"}");
     }
 
     private void SetLanguage(string code)
