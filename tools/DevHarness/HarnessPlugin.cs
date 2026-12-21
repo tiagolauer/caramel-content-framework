@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using BepInEx;
@@ -21,6 +22,10 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const float PollSeconds = 0.5f;
     private const float EatTimeoutSeconds = 20f;
     private const int EnergyLeftBeforeEating = 1;
+    private const string ShotsFolderName = "shots";
+    private const float DefaultRecordSeconds = 5f;
+    private const int RecordFramesPerSecond = 12;
+    private const int RecordJpegQuality = 92;
 
     private const string Cookie = "ccf:tiagolauer.cozysnacks/matcha_cookie";
     private const string Jar = "ccf:tiagolauer.cozysnacks/caramel_jar";
@@ -136,6 +141,14 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 break;
             case "newyear":
                 ForceNewYear(parts.Length > 1 ? parts[1].ToLowerInvariant() : "auto");
+                break;
+            case "shot":
+                yield return Shot(parts.Length > 1 ? parts[1] : "shot");
+                break;
+            case "record":
+                StartCoroutine(Record(
+                    parts.Length > 1 ? parts[1] : "clip",
+                    parts.Length > 2 && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds) ? seconds : DefaultRecordSeconds));
                 break;
             case "commit":
                 Expect(GamePrefs.CommitNow(), "GamePrefs.CommitNow wrote the save");
@@ -377,6 +390,49 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         {
             Expect(CaramelContent.Api.TryGetItemType(treat.Id, out var type) && inventory!.AddItem(type, 1), $"added 1 {treat.Name}");
         }
+    }
+
+    private IEnumerator Shot(string name)
+    {
+        yield return new WaitForEndOfFrame();
+        var path = Path.Combine(ShotsDirectory(), name + ".png");
+        var texture = ScreenCapture.CaptureScreenshotAsTexture();
+        File.WriteAllBytes(path, texture.EncodeToPNG());
+        Report($"SHOT {path} {texture.width}x{texture.height}");
+        Destroy(texture);
+    }
+
+    private IEnumerator Record(string name, float seconds)
+    {
+        var directory = Path.Combine(ShotsDirectory(), name);
+        Directory.CreateDirectory(directory);
+        var end = Time.unscaledTime + seconds;
+        var next = Time.unscaledTime;
+        var frames = 0;
+        Report($"RECORDING {name} for {seconds.ToString(CultureInfo.InvariantCulture)}s at {RecordFramesPerSecond} fps");
+        while (Time.unscaledTime < end)
+        {
+            yield return new WaitForEndOfFrame();
+            if (Time.unscaledTime < next)
+            {
+                continue;
+            }
+
+            next += 1f / RecordFramesPerSecond;
+            var texture = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(directory, $"{frames:D4}.jpg"), texture.EncodeToJPG(RecordJpegQuality));
+            Destroy(texture);
+            frames++;
+        }
+
+        Report($"RECORDED {frames} frames in {directory}");
+    }
+
+    private string ShotsDirectory()
+    {
+        var directory = Path.Combine(folder, ShotsFolderName);
+        Directory.CreateDirectory(directory);
+        return directory;
     }
 
     private void ForceNewYear(string mode)

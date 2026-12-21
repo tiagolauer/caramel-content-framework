@@ -45,6 +45,8 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `winter` | Asserts the 11 Winter Treats items: icons, Kate's price and tab, energy, a Portuguese name |
 | `wgrant` | Adds one of each Winter Treats item |
 | `newyear on\|off\|auto` | Forces Kate's New Year tab open or closed, or gives it back to the game's calendar |
+| `shot [name]` | Saves the current frame to `BepInEx/ccf-dev/shots/<name>.png` |
+| `record [name] [seconds]` | Saves frames at 12 fps to `BepInEx/ccf-dev/shots/<name>/` for that many seconds (5 by default); other commands keep working meanwhile |
 | `commit` | Writes the save now |
 | `count` | Prints how many cookies and jars the player has |
 | `shop` | Opens Kate's shop window |
@@ -62,6 +64,8 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. The harness turns on `Application.runInBackground`, so the game keeps running while its window is not focused. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
 
 Two things make `eat` fail that are not bugs. The game opens its pause menu when the window loses focus, and eating stops while it is open, so keep the game in front. And it does not let the player hold food during a cutscene, which includes the whole intro of a new save; `eat` lifts that flag for the test and puts it back afterwards.
+
+Pictures and clips for the mod pages come from `shot` and `record`. For a clip of real play, keep the game in front, start `record` and press the keys yourself (a hotbar number, then E). A save that never finished its intro replays it on every load; hold left click on the skip button at the top left for about three seconds to leave it.
 
 A save guard round trip: `stash`, `commit`, quit, move the pack out of `BepInEx/plugins`, start, `load 3`, then `touch` or `clash`, `commit`, quit, move the pack back, start, `load 3`, `storages`, `count`.
 
