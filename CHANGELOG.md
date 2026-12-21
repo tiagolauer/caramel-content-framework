@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## Unreleased
+
+- Dev harness: `shot` and `record` commands save screenshots and frame sequences of the running game, for the pictures and clips on the mod pages.
+- The README shows the Winter Treats pack in game.
+
 ## 0.1.2 (2026-12-21)
 
 - New shop category `newYear`: the item goes on Kate's New Year tab, which the game opens on day 22 of winter. Packs that use it need `"framework": "^0.1.2"`.

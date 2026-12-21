@@ -10,6 +10,12 @@ What packs can add:
 - **Translations** for any text, including your items, plus new languages
 - **Save guard**: uninstalling a pack never deletes the player's items, in the inventory, the basket, chests, the big shelf or the waiter's storage. They come back when the pack returns.
 
+![Kate's shop selling the Winter Treats pack](docs/media/shop-winter-treats.png)
+
+![Drinking a hot cocoa from the Winter Treats pack](docs/media/eat-hot-cocoa.gif)
+
+Both pictures show Winter Treats, a pack made with nothing but JSON and PNG files.
+
 ## For players
 
 Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5.4.23.6. Back up your saves first: `%LocalAppData%\..\LocalLow\Biruk Okami\Caramel Creek\Saves`.
