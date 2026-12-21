@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using CaramelContentFramework.Core.Localization;
 using CaramelContentFramework.Core.Results;
 using CaramelContentFramework.Infrastructure;
@@ -12,13 +13,14 @@ namespace CaramelContentFramework.Adapters;
 public sealed class LocalizationAdapter : IGameAdapter
 {
     private const string TableField = "table";
-    private const string LanguagesField = nameof(Loc.Languages);
     private const string ActivateMethod = "Activate";
     private const string TranslateOnlyMethod = "TranslateOnly";
 
+    private static readonly Type[] LanguageListReaders = { typeof(Loc), typeof(SettingsPageUI) };
+
     private static LocalizationCatalog? catalog;
     private static Dictionary<string, string>? gameTable;
-    private static HashSet<string> addedCodes = new(StringComparer.Ordinal);
+    private static Loc.LanguageInfo[] allLanguages = Array.Empty<Loc.LanguageInfo>();
 
     private readonly IFrameworkLog log;
 
@@ -29,6 +31,8 @@ public sealed class LocalizationAdapter : IGameAdapter
     }
 
     public string Name => "Localization";
+
+    public static Loc.LanguageInfo[] AllLanguages() => allLanguages;
 
     public Result Install(HarmonyPatcher patcher)
     {
@@ -51,13 +55,13 @@ public sealed class LocalizationAdapter : IGameAdapter
             return english;
         }
 
-        var normalize = patcher.Prefix(typeof(Loc), nameof(Loc.Normalize), new[] { typeof(string) }, typeof(LocalizationAdapter), nameof(NormalizePrefix));
-        if (normalize.IsFailure)
+        var languages = AddLanguages(patcher);
+        if (languages.IsFailure)
         {
-            return normalize;
+            log.Warning($"New languages are not available, translations still work: {languages.Error}");
         }
 
-        return AddLanguages();
+        return Result.Ok();
     }
 
     public static void Refresh()
@@ -68,16 +72,11 @@ public sealed class LocalizationAdapter : IGameAdapter
         }
     }
 
-    private Result AddLanguages()
+    private Result AddLanguages(HarmonyPatcher patcher)
     {
-        var added = catalog!.AddedLanguages;
-        if (added.Count == 0)
-        {
-            return Result.Ok();
-        }
-
         var existing = Loc.Languages;
-        var missing = added
+        allLanguages = existing;
+        var missing = catalog!.AddedLanguages
             .Where(language => existing.All(known => known.code != language.Code))
             .Select(language => new Loc.LanguageInfo(language.Code, language.NativeName))
             .ToArray();
@@ -86,22 +85,76 @@ public sealed class LocalizationAdapter : IGameAdapter
             return Result.Ok();
         }
 
-        var field = typeof(Loc).GetField(LanguagesField, BindingFlags.Public | BindingFlags.Static);
+        var field = AccessTools.Field(typeof(Loc), nameof(Loc.Languages));
         if (field is null)
         {
             return Result.Fail("Loc.Languages was not found; the game may have been updated");
         }
 
-        var extended = existing.Concat(missing).ToArray();
-        field.SetValue(null, extended);
-        if (Loc.Languages.Length != extended.Length)
+        allLanguages = existing.Concat(missing).ToArray();
+        var readers = LanguageListReaders
+            .SelectMany(MethodsOf)
+            .Where(method => ReadsField(method, field))
+            .ToArray();
+        if (readers.Length == 0)
         {
-            return Result.Fail("the game's language list could not be extended");
+            allLanguages = existing;
+            return Result.Fail("no game code reads Loc.Languages any more");
         }
 
-        addedCodes = new HashSet<string>(missing.Select(language => language.code), StringComparer.Ordinal);
-        log.Info($"Languages added: {string.Join(", ", missing.Select(language => $"{language.nativeName} ({language.code})"))}");
+        var done = new List<MethodBase>();
+        foreach (var reader in readers)
+        {
+            var rewritten = patcher.Transpiler(reader, typeof(LocalizationAdapter), nameof(LanguageListTranspiler));
+            if (rewritten.IsFailure)
+            {
+                done.ForEach(patcher.RemoveTranspilers);
+                allLanguages = existing;
+                return rewritten;
+            }
+
+            done.Add(reader);
+        }
+
+        log.Info($"Languages added: {string.Join(", ", missing.Select(language => $"{language.nativeName} ({language.code})"))} in {readers.Length} game method(s)");
         return Result.Ok();
+    }
+
+    private static IEnumerable<MethodBase> MethodsOf(Type type)
+    {
+        const BindingFlags all = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
+        foreach (var method in type.GetMethods(all).Where(method => !method.IsAbstract && !method.ContainsGenericParameters))
+        {
+            yield return method;
+        }
+
+        foreach (var nested in type.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Where(nested => !nested.ContainsGenericParameters))
+        {
+            foreach (var method in MethodsOf(nested))
+            {
+                yield return method;
+            }
+        }
+    }
+
+    private static bool ReadsField(MethodBase method, FieldInfo field) =>
+        method.GetMethodBody() is not null &&
+        PatchProcessor.ReadMethodBody(method).Any(pair => pair.Key == OpCodes.Ldsfld && Equals(pair.Value, field));
+
+    private static IEnumerable<CodeInstruction> LanguageListTranspiler(IEnumerable<CodeInstruction> instructions)
+    {
+        var field = AccessTools.Field(typeof(Loc), nameof(Loc.Languages));
+        var replacement = AccessTools.Method(typeof(LocalizationAdapter), nameof(AllLanguages));
+        foreach (var instruction in instructions)
+        {
+            if (instruction.opcode == OpCodes.Ldsfld && Equals(instruction.operand, field))
+            {
+                instruction.opcode = OpCodes.Call;
+                instruction.operand = replacement;
+            }
+
+            yield return instruction;
+        }
     }
 
     private static void ActivatePostfix(string code)
@@ -130,23 +183,6 @@ public sealed class LocalizationAdapter : IGameAdapter
         }
 
         __result = replaced;
-        return false;
-    }
-
-    private static bool NormalizePrefix(string code, ref string __result)
-    {
-        if (addedCodes.Count == 0 || string.IsNullOrEmpty(code))
-        {
-            return true;
-        }
-
-        var normalized = code.Trim().ToLowerInvariant();
-        if (!addedCodes.Contains(normalized))
-        {
-            return true;
-        }
-
-        __result = normalized;
         return false;
     }
 }

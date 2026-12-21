@@ -33,6 +33,23 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 2. `BepInEx/LogOutput.log` must show every adapter as `patched` and the packs as loaded.
 3. `BepInEx/CaramelContentFramework/report.txt` lists packs, adapters, items and problems.
 
+## Testing inside a save
+
+`tools/DevHarness` is a BepInEx plugin for testing only. Build it with `dotnet build tools/DevHarness -c Release -p:DeployToGame=true`, load a save with `examples/CozySnacks` installed, then write one command at a time to `BepInEx/ccf-dev/command.txt`:
+
+| Command | What it does |
+|---|---|
+| `check` | Asserts items, icons, Kate's listings, food values and the Portuguese names |
+| `grant` | Adds 5 cookies and 2 jars |
+| `eat` | Spends 60 energy, holds a cookie and eats it; expects +30 |
+| `commit` | Writes the save now |
+| `count` | Prints how many cookies and jars the player has |
+| `shop` | Opens Kate's shop window |
+| `lang <code>` | Switches the language and prints the cookie's name |
+| `state` | Prints the slot, save file and language |
+
+Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
+
 ## Versioning
 
 The version lives in `Directory.Build.props` and `src/CaramelContentFramework/PluginInfo.cs` (BepInEx needs a constant). Change both. Pack format changes bump `PackRules.CurrentFormat`.

@@ -76,7 +76,7 @@ Food is eaten from the hotbar with E, like the market snacks. Mention it in the 
 
 #### `shop`
 
-Lists the item on Kate's shelf. It restocks every day.
+Lists the item on Kate's shelf. It restocks every day. A category shows only when the game has opened it for the player: early in a new game, `baking` is still closed, so its items are listed but out of sight. `other` is always visible.
 
 | Field | Required | Default | Limits |
 |---|---|---|---|
@@ -97,7 +97,7 @@ This is how the game itself translates, so a pack can also translate or fix any 
 
 An `en.json` changes English texts.
 
-The game ships `en`, `ru`, `fr`, `de`, `es` and `pt`. Declare any other language in the manifest's `languages` and add its file. Languages that need other alphabets (Chinese, Japanese, Korean) also need a font the game does not have yet; that is planned, not done.
+The game ships `en`, `ru`, `fr`, `de`, `es` and `pt`. Declare any other language in the manifest's `languages` and add its file: it shows in the game's language list, and texts without a translation stay in English. Languages that need other alphabets (Chinese, Japanese, Korean) also need a font the game does not have yet; that is planned, not done.
 
 ## Uninstalling and the save guard
 

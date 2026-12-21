@@ -17,3 +17,4 @@ Caramel Creek is Unity 6000.3 on Mono, with every gameplay class in `Assembly-CS
 - A game update breaks at most the adapters whose methods changed, and the report says which method is missing.
 - No assembly rewriting or publicizer: private members are reached by name, which keeps the build simple but is checked only at runtime.
 - MelonLoader is not supported.
+- The game destroys `DontDestroyOnLoad` roots without `KeepAcrossSessions` when a game starts, `BepInEx_Manager` included. The framework adds that component at startup so every BepInEx plugin keeps running.

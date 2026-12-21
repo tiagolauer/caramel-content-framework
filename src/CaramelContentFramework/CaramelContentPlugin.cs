@@ -30,6 +30,12 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
         writeReport = Config.Bind(GeneralSection, "WriteReport", true, $"Write BepInEx/{ReportFolderName}/{ReportWriter.FileName} with every pack, item and problem found at startup.");
 
         var log = new BepInExLog(Logger);
+        var kept = SessionKeeper.KeepAlive(gameObject);
+        if (kept.IsFailure)
+        {
+            log.Warning($"BepInEx plugins may stop when a game starts: {kept.Error}");
+        }
+
         var frameworkVersion = SemanticVersion.Parse(PluginInfo.Version).Value;
         var loader = new PackLoader(new PhysicalFileSystem(), frameworkVersion, ContentFileReader.CreateDefault());
         var report = loader.Load(Paths.PluginPath);

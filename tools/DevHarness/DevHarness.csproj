@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\GameDir.props" />
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>CaramelContentFramework.DevHarness</AssemblyName>
+    <RootNamespace>CaramelContentFramework.DevHarness</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <HarnessFolder>$(BepInExPlugins)\CaramelContentFramework.DevHarness</HarnessFolder>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CaramelContentFramework\CaramelContentFramework.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\CaramelContentFramework.Core\CaramelContentFramework.Core.csproj" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp">
+      <HintPath>$(GameManaged)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(GameManaged)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(GameManaged)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx">
+      <HintPath>$(BepInExCore)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployHarness" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
+    <MakeDir Directories="$(HarnessFolder)" />
+    <Copy SourceFiles="$(TargetDir)CaramelContentFramework.DevHarness.dll" DestinationFolder="$(HarnessFolder)" />
+    <Message Importance="high" Text="Harness deployed to $(HarnessFolder)" />
+  </Target>
+
+</Project>

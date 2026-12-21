@@ -1,3 +1,4 @@
+using System;
 using CaramelContentFramework.Core.Results;
 using CaramelContentFramework.Infrastructure;
 using CaramelContentFramework.SaveGuard;
@@ -8,6 +9,7 @@ public sealed class SaveGuardAdapter : IGameAdapter
 {
     private const string ApplySaveEntriesMethod = "ApplySaveEntries";
     private const string WriteMethod = "Write";
+    private const string LateUpdateMethod = "LateUpdate";
 
     private static InventoryGuard? guard;
 
@@ -29,6 +31,12 @@ public sealed class SaveGuardAdapter : IGameAdapter
         if (load.IsFailure)
         {
             return load;
+        }
+
+        var flush = patcher.Postfix(typeof(InventoryManagerNew), LateUpdateMethod, Type.EmptyTypes, typeof(SaveGuardAdapter), nameof(LateUpdatePostfix));
+        if (flush.IsFailure)
+        {
+            return flush;
         }
 
         var written = patcher.Postfix(typeof(GamePrefs), WriteMethod, null, typeof(SaveGuardAdapter), nameof(WritePostfix));
@@ -58,6 +66,8 @@ public sealed class SaveGuardAdapter : IGameAdapter
     }
 
     private static void OnBeforeCommit() => guard?.BeforeCommit();
+
+    private static void LateUpdatePostfix(InventoryManagerNew __instance) => guard?.AfterInventoryLateUpdate(__instance);
 
     private static void WritePostfix(int forSlot, bool __result) => guard?.AfterSlotWritten(forSlot, __result);
 

@@ -60,10 +60,24 @@ public sealed class SaveGuardTests
         var ledger = new OrphanLedger();
         ledger.Replace("inventory", new[] { new StoredStack(Tea, 2) }, new[] { new StoredStack(Cookie, 3) });
 
-        Assert.True(ledger.ConfirmPending());
-        Assert.False(ledger.ConfirmPending());
+        Assert.True(ledger.ConfirmPending(_ => true));
+        Assert.False(ledger.ConfirmPending(_ => true));
         Assert.Empty(ledger.PendingIn("inventory"));
         Assert.Single(ledger.ParkedIn("inventory"));
+    }
+
+    [Fact]
+    public void PendingItemsStayUntilTheSaveReallyHasThem()
+    {
+        var ledger = new OrphanLedger();
+        ledger.Replace("inventory", Array.Empty<StoredStack>(), new[] { new StoredStack(Cookie, 3), new StoredStack(Tea, 1) });
+
+        Assert.False(ledger.ConfirmPending(_ => false));
+        Assert.Equal(2, ledger.PendingIn("inventory").Count);
+
+        Assert.True(ledger.ConfirmPending(id => id == Cookie));
+        Assert.Equal(new StoredStack(Tea, 1), Assert.Single(ledger.PendingIn("inventory")));
+        Assert.True(ledger.HasPending);
     }
 
     [Fact]

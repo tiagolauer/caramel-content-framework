@@ -38,9 +38,11 @@ Update this file in the same commit whenever a content type, adapter, field, com
 | Tool | Command | Code |
 |---|---|---|
 | Pack validator | `dotnet run --project tools/PackValidator -- <folder>` | `tools/PackValidator/Program.cs` |
+| In-game test harness (never shipped) | Deploy, then write a command to `BepInEx/ccf-dev/command.txt` | `tools/DevHarness/HarnessPlugin.cs` |
+| Plugins survive a game start | Automatic | `Runtime/SessionKeeper.cs` |
 
 ## How to verify
 
-- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (76 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger).
-- In the game: log shows 5 adapters `patched`; report lists the example's 2 items.
-- Not yet verified in a running save: buying in Kate's shop, eating, translated names, save guard round trip. See the dossier checklist.
+- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (77 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger).
+- In the game, with `CozySnacks` and the harness: `check` (22 assertions on items, shop listing, food, translations), `grant`, `eat`, `commit`, `count`, `shop`, `lang <code>`. Results in `BepInEx/ccf-dev/results.txt`.
+- Verified by hand on 2026-12-21: cookie and jar icons in the hotbar, tooltip "Biscoito de Matcha", eating with 7 + E (+30 energy, toast), buying the jar in Kate's shop (25g, delivered), save guard round trip with the pack removed and restored, Polski in the language list.

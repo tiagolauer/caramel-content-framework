@@ -20,6 +20,28 @@ public sealed class HarmonyPatcher
     public Result Postfix(Type target, string method, Type[]? parameters, Type patchClass, string patchMethod) =>
         Apply(target, method, parameters, patchClass, patchMethod, isPrefix: false);
 
+    public Result Transpiler(MethodBase original, Type patchClass, string patchMethod)
+    {
+        var patch = AccessTools.Method(patchClass, patchMethod);
+        if (patch is null)
+        {
+            return Result.Fail($"{patchClass.Name}.{patchMethod} was not found in the framework");
+        }
+
+        try
+        {
+            harmony.Patch(original, transpiler: new HarmonyMethod(patch));
+            return Result.Ok();
+        }
+        catch (Exception exception) when (exception is HarmonyException or ArgumentException or InvalidOperationException or TargetInvocationException)
+        {
+            return Result.Fail($"rewriting {original.DeclaringType?.Name}.{original.Name} failed: {exception.Message}");
+        }
+    }
+
+    public void RemoveTranspilers(MethodBase original) =>
+        harmony.Unpatch(original, HarmonyPatchType.Transpiler, harmony.Id);
+
     private Result Apply(Type target, string method, Type[]? parameters, Type patchClass, string patchMethod, bool isPrefix)
     {
         var original = AccessTools.Method(target, method, parameters);

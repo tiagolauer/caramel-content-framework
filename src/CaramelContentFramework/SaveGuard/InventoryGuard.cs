@@ -6,12 +6,14 @@ using CaramelContentFramework.Core.Registry;
 using CaramelContentFramework.Core.Results;
 using CaramelContentFramework.Core.SaveGuard;
 using CaramelContentFramework.Infrastructure;
+using UnityEngine;
 
 namespace CaramelContentFramework.SaveGuard;
 
 public sealed class InventoryGuard
 {
     public const string Container = "inventory";
+    private const string InventoryKey = "Inventory";
     private const int AnySlot = -1;
 
     private readonly ContentRegistry registry;
@@ -20,6 +22,7 @@ public sealed class InventoryGuard
     private string? activeSlotFile;
     private OrphanLedger? activeLedger;
     private bool commitStarted;
+    private bool flushRequested;
 
     public InventoryGuard(ContentRegistry registry, SaveLedgerStore store, IFrameworkLog log)
     {
@@ -63,8 +66,20 @@ public sealed class InventoryGuard
         ledger.Replace(Container, outcome.Parked.Concat(parkedBasket), outcome.Restored.Concat(stillPending));
         activeSlotFile = slotFile;
         activeLedger = ledger;
+        flushRequested |= outcome.Restored.Count > 0;
         Persist();
         Report(outcome.NewlyParked.Concat(parkedBasket), outcome.Restored);
+    }
+
+    public void AfterInventoryLateUpdate(InventoryManagerNew inventory)
+    {
+        if (!flushRequested || inventory == null || !inventory.IsLoaded)
+        {
+            return;
+        }
+
+        flushRequested = false;
+        inventory.SaveInventory();
     }
 
     public void BeforeCommit()
@@ -83,7 +98,14 @@ public sealed class InventoryGuard
         }
 
         commitStarted = false;
-        if (activeLedger.ConfirmPending())
+        var stored = StoredIds(slot);
+        if (stored.IsFailure)
+        {
+            log.Warning($"Save guard keeps the returned items on hold: {stored.Error}");
+            return;
+        }
+
+        if (activeLedger.ConfirmPending(id => stored.Value.Contains(id) || LiveAmount(id) == 0))
         {
             Persist();
         }
@@ -97,6 +119,7 @@ public sealed class InventoryGuard
             activeSlotFile = null;
             activeLedger = null;
             commitStarted = false;
+            flushRequested = false;
         }
 
         var deleted = store.Delete(slotFile);
@@ -104,6 +127,40 @@ public sealed class InventoryGuard
         {
             log.Warning($"Save guard file of slot {slot} was not removed: {deleted.Error}");
         }
+    }
+
+    private static Result<HashSet<string>> StoredIds(int slot)
+    {
+        var json = GamePrefs.GetStringFor(slot, InventoryKey);
+        if (string.IsNullOrEmpty(json))
+        {
+            return Result<HashSet<string>>.Fail("the saved inventory could not be read back");
+        }
+
+        var data = JsonUtility.FromJson<InventorySaveData>(json);
+        if (data is null)
+        {
+            return Result<HashSet<string>>.Fail("the saved inventory could not be parsed");
+        }
+
+        var ids = new HashSet<string>((data.items ?? new List<InventorySaveEntry>()).Select(entry => entry.id), StringComparer.Ordinal);
+        if (!string.IsNullOrEmpty(data.basketId))
+        {
+            ids.Add(data.basketId);
+        }
+
+        return Result<HashSet<string>>.Ok(ids);
+    }
+
+    private int LiveAmount(string globalId)
+    {
+        var inventory = InventoryManagerNew.Instance;
+        if (inventory == null || !inventory.IsLoaded || !registry.TryGet(globalId, out var item))
+        {
+            return int.MaxValue;
+        }
+
+        return inventory.GetAmount((InventoryItemType)item.TypeValue);
     }
 
     private IReadOnlyList<StoredStack> ParkBasketIfOrphaned(InventorySaveData data)

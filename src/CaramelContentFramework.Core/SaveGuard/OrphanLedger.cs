@@ -46,19 +46,23 @@ public sealed class OrphanLedger
         containers[container] = state;
     }
 
-    public bool ConfirmPending()
+    public bool ConfirmPending(Func<string, bool> isSafelyStored)
     {
-        if (!HasPending)
-        {
-            return false;
-        }
-
+        var changed = false;
         foreach (var name in containers.Keys.ToArray())
         {
-            Replace(name, containers[name].Parked, Array.Empty<StoredStack>());
+            var state = containers[name];
+            var stillPending = state.Pending.Where(stack => !isSafelyStored(stack.ItemId)).ToArray();
+            if (stillPending.Length == state.Pending.Count)
+            {
+                continue;
+            }
+
+            Replace(name, state.Parked, stillPending);
+            changed = true;
         }
 
-        return true;
+        return changed;
     }
 
     public string Serialize()
