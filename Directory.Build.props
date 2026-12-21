@@ -6,6 +6,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <Version>0.1.1</Version>
     <Authors>Tiago Lauer</Authors>
     <Product>Caramel Content Framework</Product>
