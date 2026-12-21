@@ -1,0 +1,21 @@
+Caramel Content Framework, bundle with BepInEx
+
+This package contains BepInEx 5.4.23.6 for Windows x64, unmodified, taken from
+https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6
+and Caramel Content Framework (MIT, https://github.com/tiagolauer/caramel-content-framework).
+
+Third-party components and their licenses (full texts in BepInEx/licenses):
+
+- BepInEx (BepInEx/core/BepInEx*.dll), MIT
+  https://github.com/BepInEx/BepInEx
+- UnityDoorstop (winhttp.dll, doorstop_config.ini, .doorstop_version), LGPL-2.1
+  Source: https://github.com/NeighTools/UnityDoorstop
+  It is used unmodified. You may replace winhttp.dll with your own build of UnityDoorstop.
+- HarmonyX (BepInEx/core/0Harmony.dll, HarmonyXInterop.dll), MIT
+  https://github.com/BepInEx/HarmonyX
+- Harmony (BepInEx/core/0Harmony20.dll), MIT
+  https://github.com/pardeike/Harmony
+- MonoMod (BepInEx/core/MonoMod.*.dll), MIT
+  https://github.com/MonoMod/MonoMod
+- Mono.Cecil (BepInEx/core/Mono.Cecil*.dll), MIT
+  https://github.com/jbevain/cecil

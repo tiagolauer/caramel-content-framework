@@ -12,6 +12,27 @@ $PluginFiles = @(
     'CaramelContentFramework.Core.dll',
     'CaramelContentFramework.Core.pdb'
 )
+$BepInExVersion = '5.4.23.6'
+$BepInExZipName = "BepInEx_win_x64_$BepInExVersion.zip"
+$BepInExUrl = "https://github.com/BepInEx/BepInEx/releases/download/v$BepInExVersion/$BepInExZipName"
+$BepInExSha256 = '6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755'
+
+function Get-BepInEx([string] $CacheFolder) {
+    New-Item -ItemType Directory -Path $CacheFolder -Force | Out-Null
+    $zip = Join-Path $CacheFolder $BepInExZipName
+    if (-not (Test-Path $zip)) {
+        Write-Host "== Downloading $BepInExZipName"
+        Invoke-WebRequest -Uri $BepInExUrl -OutFile $zip -UseBasicParsing
+    }
+
+    $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($hash -ne $BepInExSha256) {
+        Remove-Item $zip
+        throw "$BepInExZipName has SHA-256 $hash, expected $BepInExSha256"
+    }
+
+    return $zip
+}
 
 function Invoke-Checked([string] $Description, [scriptblock] $Command) {
     Write-Host "== $Description"
@@ -62,9 +83,19 @@ try {
     New-Item -ItemType Directory -Path $packStage -Force | Out-Null
     Copy-Item "examples/$ExamplePackName/*" $packStage -Recurse
 
+    $bundleStage = Join-Path $stage 'bundle'
+    [System.IO.Compression.ZipFile]::ExtractToDirectory((Get-BepInEx (Join-Path $Root 'artifacts/cache')), $bundleStage)
+    Copy-Item (Join-Path $stage 'framework/BepInEx/plugins') (Join-Path $bundleStage 'BepInEx') -Recurse
+    $licenseStage = Join-Path $bundleStage 'BepInEx/licenses'
+    New-Item -ItemType Directory -Path $licenseStage -Force | Out-Null
+    Copy-Item 'tools/bundle/licenses/*' $licenseStage
+    Copy-Item 'tools/bundle/THIRD-PARTY-NOTICES.txt' (Join-Path $bundleStage 'BepInEx')
+
     $frameworkZip = Join-Path $outRoot "$PluginFolderName-$version.zip"
+    $bundleZip = Join-Path $outRoot "$PluginFolderName-$version-with-BepInEx.zip"
     $packZip = Join-Path $outRoot "$ExamplePackName-$version.zip"
     New-Zip (Join-Path $stage 'framework') $frameworkZip
+    New-Zip $bundleStage $bundleZip
     New-Zip (Join-Path $stage 'pack') $packZip
     Remove-Item $stage -Recurse -Force
 
