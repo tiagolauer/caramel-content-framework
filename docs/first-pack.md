@@ -46,6 +46,8 @@ HotReload = true
 
 From now on the game applies your files a second or two after you save them, and a notice at the top of the screen tells you so.
 
+If there is no `[Dev]` section in that file, the framework is older than 0.1.3: install the latest one and start the game once.
+
 ## 5. Change the item
 
 Start the game and load your save. Leave it running, open `CozyDrinks\content\items.json` and change the name, the price and the energy:
