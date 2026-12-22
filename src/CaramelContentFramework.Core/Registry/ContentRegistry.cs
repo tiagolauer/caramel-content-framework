@@ -50,6 +50,26 @@ public sealed class ContentRegistry
         return Result<RegisteredItem>.Ok(registered);
     }
 
+    public Result<RegisteredItem> Replace(ItemDefinition definition)
+    {
+        if (definition is null)
+        {
+            return Result<RegisteredItem>.Fail("the item definition is missing");
+        }
+
+        var globalId = definition.Id.Global;
+        if (!byId.TryGetValue(globalId, out var existing))
+        {
+            return Result<RegisteredItem>.Fail($"{globalId} is not registered");
+        }
+
+        var replaced = existing with { Definition = definition };
+        byId[globalId] = replaced;
+        byType[replaced.TypeValue] = replaced;
+        ordered[ordered.IndexOf(existing)] = replaced;
+        return Result<RegisteredItem>.Ok(replaced);
+    }
+
     public bool TryGet(string globalId, out RegisteredItem item) => byId.TryGetValue(globalId, out item!);
 
     public bool TryGet(int typeValue, out RegisteredItem item) => byType.TryGetValue(typeValue, out item!);

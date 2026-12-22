@@ -11,4 +11,8 @@
     <InternalsVisibleTo Include="CaramelContentFramework.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Authoring\Template\caramel_candy.png" LogicalName="ccf.template.caramel_candy.png" />
+  </ItemGroup>
+
 </Project>

@@ -12,6 +12,7 @@ public sealed class ContentRuntime
     private readonly SpriteLibrary sprites;
     private readonly Dictionary<string, InventoryItemData> itemData = new(StringComparer.Ordinal);
     private readonly Dictionary<string, MarketPool.FoodSpec> foods = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ShopGood> shopGoods = new(StringComparer.Ordinal);
 
     public ContentRuntime(ContentRegistry registry, LocalizationCatalog localization, SpriteLibrary sprites)
     {
@@ -63,31 +64,66 @@ public sealed class ContentRuntime
         var goods = new List<ShopGood>();
         foreach (var item in Registry.Items.Where(item => item.Definition.Shop is not null))
         {
-            var shop = item.Definition.Shop!;
-            var category = GameMappings.ToKateCategory(shop.Category);
-            if (stockedOnly && GameMappings.HiddenWhenStockedOnly(category))
+            var good = ShopGoodFor(item);
+            if (stockedOnly && GameMappings.HiddenWhenStockedOnly(good.category))
             {
                 continue;
             }
 
-            var data = ItemDataFor(item);
-            goods.Add(new ShopGood
-            {
-                id = item.GlobalId,
-                name = item.Definition.Name,
-                description = item.Definition.Description,
-                unitPrice = shop.Price,
-                kind = ShopGoodKind.Stocked,
-                dailyStock = shop.DailyStock,
-                lotSize = shop.LotSize,
-                itemType = ToGameType(item),
-                icon = data.icon,
-                category = category,
-                owner = NewYearPerson.Kate
-            });
+            goods.Add(good);
         }
 
         return goods;
+    }
+
+    public void Refresh()
+    {
+        foods.Clear();
+        foreach (var pair in itemData)
+        {
+            if (pair.Value != null && Registry.TryGet(pair.Key, out var item))
+            {
+                Describe(pair.Value, item);
+            }
+        }
+
+        foreach (var pair in shopGoods)
+        {
+            if (Registry.TryGet(pair.Key, out var item) && item.Definition.Shop is not null)
+            {
+                Price(pair.Value, item);
+            }
+        }
+    }
+
+    private ShopGood ShopGoodFor(RegisteredItem item)
+    {
+        if (!shopGoods.TryGetValue(item.GlobalId, out var good))
+        {
+            good = new ShopGood
+            {
+                id = item.GlobalId,
+                kind = ShopGoodKind.Stocked,
+                itemType = ToGameType(item),
+                owner = NewYearPerson.Kate
+            };
+            shopGoods[item.GlobalId] = good;
+        }
+
+        Price(good, item);
+        return good;
+    }
+
+    private void Price(ShopGood good, RegisteredItem item)
+    {
+        var shop = item.Definition.Shop!;
+        good.name = item.Definition.Name;
+        good.description = item.Definition.Description;
+        good.unitPrice = shop.Price;
+        good.dailyStock = shop.DailyStock;
+        good.lotSize = shop.LotSize;
+        good.icon = ItemDataFor(item).icon;
+        good.category = GameMappings.ToKateCategory(shop.Category);
     }
 
     private InventoryItemData ItemDataFor(RegisteredItem item)
@@ -97,19 +133,24 @@ public sealed class ContentRuntime
             return cached;
         }
 
-        var definition = item.Definition;
         var data = ScriptableObject.CreateInstance<InventoryItemData>();
         data.hideFlags = HideFlags.HideAndDontSave;
         data.name = item.GlobalId;
         data.id = item.GlobalId;
         data.itemType = ToGameType(item);
+        Describe(data, item);
+        itemData[item.GlobalId] = data;
+        return data;
+    }
+
+    private void Describe(InventoryItemData data, RegisteredItem item)
+    {
+        var definition = item.Definition;
         data.itemName = definition.Name;
         data.description = definition.Description;
         data.maxStack = definition.MaxStack;
         data.category = GameMappings.ToGame(definition.Category);
         data.icon = sprites.Get(definition.IconPath);
-        itemData[item.GlobalId] = data;
-        return data;
     }
 
     private MarketPool.FoodSpec? FoodFor(RegisteredItem item)

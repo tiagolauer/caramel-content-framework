@@ -1,6 +1,6 @@
 ﻿# Authoring guide
 
-Everything a content pack can contain in format 1.
+Everything a content pack can contain in format 1. New here? [Your first pack](first-pack.md) gets an item into Kate's shop in a few minutes, and `ccf new-pack yourname.packname` writes a working pack to start from.
 
 ## Where packs live
 

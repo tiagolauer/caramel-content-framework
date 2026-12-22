@@ -16,4 +16,10 @@ jobs:
       - name: Test core
         run: dotnet test tests/CaramelContentFramework.Core.Tests/CaramelContentFramework.Core.Tests.csproj -c Release
       - name: Validate example pack
-        run: dotnet run --project tools/PackValidator -c Release -- examples
+        run: dotnet run --project tools/Cli -c Release -- validate examples
+      - name: Validate published packs
+        run: dotnet run --project tools/Cli -c Release --no-build -- validate packs
+      - name: Create a pack and validate it
+        run: |
+          dotnet run --project tools/Cli -c Release --no-build -- new-pack ci.sample-pack --out "$RUNNER_TEMP/ccf-new-pack"
+          dotnet run --project tools/Cli -c Release --no-build -- validate "$RUNNER_TEMP/ccf-new-pack"

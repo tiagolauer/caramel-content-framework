@@ -53,6 +53,26 @@ public sealed class ReportWriter
             $"{report.Diagnostics.WarningCount} warning(s), {failedAdapters} disabled adapter(s)");
     }
 
+    public void LogProblems(LoadReport report, IReadOnlyList<string> registrationErrors)
+    {
+        foreach (var diagnostic in report.Diagnostics.All.Where(diagnostic => diagnostic.Severity != DiagnosticSeverity.Info))
+        {
+            var line = Describe(diagnostic);
+            if (diagnostic.Severity == DiagnosticSeverity.Error)
+            {
+                log.Error(line);
+                continue;
+            }
+
+            log.Warning(line);
+        }
+
+        foreach (var error in registrationErrors)
+        {
+            log.Error(error);
+        }
+    }
+
     public Result WriteFile(string directory, LoadReport report, IReadOnlyList<AdapterStatus> adapters, IReadOnlyList<string> registrationErrors)
     {
         var builder = new StringBuilder();

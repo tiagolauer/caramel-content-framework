@@ -15,5 +15,5 @@ Pack authors are often not programmers. Error messages decide whether they can f
 ## Consequences
 
 - No third-party dependency ships with the framework.
-- The same Core runs in the game, in unit tests on CI and in the `ccf-validate` CLI, so authors see identical errors everywhere.
+- The same Core runs in the game, in unit tests on CI and in the `ccf` CLI, so authors see identical errors everywhere.
 - The reader is ours to maintain; its scope is limited to what packs need (no streaming, no serialization of arbitrary objects).

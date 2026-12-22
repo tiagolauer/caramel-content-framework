@@ -7,6 +7,8 @@ $Root = Split-Path -Parent $PSScriptRoot
 $PluginFolderName = 'CaramelContentFramework'
 $ExamplePackName = 'CozySnacks'
 $PacksFolder = 'packs'
+$CliRuntime = 'win-x64'
+$CliFileName = 'ccf.exe'
 $PluginFiles = @(
     'CaramelContentFramework.dll',
     'CaramelContentFramework.pdb',
@@ -68,15 +70,26 @@ try {
 
     Invoke-Checked 'Core tests' { dotnet test tests/CaramelContentFramework.Core.Tests -c Release --nologo }
     Invoke-Checked 'Plugin build' { dotnet build src/CaramelContentFramework -c Release --nologo }
-    Invoke-Checked 'Example pack validation' { dotnet run --project tools/PackValidator -c Release -- "examples/$ExamplePackName" }
+    Invoke-Checked 'Example pack validation' { dotnet run --project tools/Cli -c Release -- validate "examples/$ExamplePackName" }
     $packs = @(Get-ChildItem $PacksFolder -Directory -ErrorAction SilentlyContinue | Sort-Object Name)
     foreach ($pack in $packs) {
-        Invoke-Checked "Pack validation: $($pack.Name)" { dotnet run --project tools/PackValidator -c Release --no-build -- $pack.FullName }
+        Invoke-Checked "Pack validation: $($pack.Name)" { dotnet run --project tools/Cli -c Release --no-build -- validate $pack.FullName }
     }
 
     $outRoot = Join-Path $Root "artifacts/release/$version"
     if (Test-Path $outRoot) { Remove-Item $outRoot -Recurse -Force }
     $stage = Join-Path $outRoot 'stage'
+
+    $cliStage = Join-Path $stage 'cli'
+    Invoke-Checked 'Author tool build' { dotnet publish tools/Cli -c Release -r $CliRuntime -p:NativeCli=true -o $cliStage --nologo }
+    $cli = Join-Path $cliStage $CliFileName
+    $sample = Join-Path $stage 'cli-check'
+    Invoke-Checked 'Author tool: new-pack' { & $cli new-pack release.check --out $sample }
+    Invoke-Checked 'Author tool: validate' { & $cli validate $sample }
+    Remove-Item $sample -Recurse -Force
+    Get-ChildItem $cliStage -Exclude $CliFileName | Remove-Item -Recurse -Force
+    Copy-Item 'LICENSE' $cliStage
+    Copy-Item 'tools/Cli/README.txt' $cliStage
 
     $pluginStage = Join-Path $stage "framework/BepInEx/plugins/$PluginFolderName"
     New-Item -ItemType Directory -Path $pluginStage -Force | Out-Null
@@ -102,6 +115,7 @@ try {
     New-Zip (Join-Path $stage 'framework') $frameworkZip
     New-Zip $bundleStage $bundleZip
     New-Zip (Join-Path $stage 'pack') $packZip
+    New-Zip $cliStage (Join-Path $outRoot "ccf-$version-$CliRuntime.zip")
 
     foreach ($pack in $packs) {
         $packVersion = (Get-Content (Join-Path $pack.FullName 'ccf-pack.json') -Raw | ConvertFrom-Json).version

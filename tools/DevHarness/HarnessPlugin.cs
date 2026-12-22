@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using BepInEx;
 using CaramelContentFramework.Api;
 using UnityEngine;
@@ -22,6 +23,10 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const float PollSeconds = 0.5f;
     private const float EatTimeoutSeconds = 20f;
     private const int EnergyLeftBeforeEating = 1;
+    private const string NotSet = "-";
+    private const string CompleteHoldMethod = "CompleteHold";
+    private const int LayoutFrames = 3;
+    private const float SkipTimeoutSeconds = 60f;
     private const string ShotsFolderName = "shots";
     private const float DefaultRecordSeconds = 5f;
     private const int RecordFramesPerSecond = 12;
@@ -142,6 +147,12 @@ public sealed class HarnessPlugin : BaseUnityPlugin
             case "newyear":
                 ForceNewYear(parts.Length > 1 ? parts[1].ToLowerInvariant() : "auto");
                 break;
+            case "probe":
+                Probe(parts.Length > 1 ? parts[1] : Cookie);
+                break;
+            case "skip":
+                yield return SkipCutscene();
+                break;
             case "shot":
                 yield return Shot(parts.Length > 1 ? parts[1] : "shot");
                 break;
@@ -160,7 +171,9 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 State();
                 break;
             case "shop":
-                OpenShop();
+                yield return OpenShop(
+                    parts.Length > 1 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var category) ? category : null,
+                    parts.Length > 2 && float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var scroll) ? scroll : null);
                 break;
             case "stash":
                 Stash();
@@ -392,6 +405,48 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         }
     }
 
+    private void Probe(string id)
+    {
+        var database = ItemDatabase.Instance;
+        var data = database != null ? database.GetItemDataById(id) : null;
+        if (data == null || !CaramelContent.Api.TryGetItemType(id, out var type))
+        {
+            Report($"PROBE {id} is not known to the game");
+            return;
+        }
+
+        var good = KateShopUI.BuildGoods(null, null, false).FirstOrDefault(candidate => candidate.id == id);
+        var price = good != null ? $"{good.unitPrice}g x{good.dailyStock}" : NotSet;
+        var energy = MarketItems.IsFood(type) ? MarketItems.EnergyOf(type).ToString(CultureInfo.InvariantCulture) : NotSet;
+        var icon = data.icon;
+        var size = icon != null ? $"{icon.texture.width}x{icon.texture.height}" : NotSet;
+        var centre = icon != null && icon.texture.isReadable
+            ? ColorUtility.ToHtmlStringRGBA(icon.texture.GetPixel(icon.texture.width / 2, icon.texture.height / 2))
+            : NotSet;
+        Report($"PROBE {id} name=\"{data.itemName}\" shown=\"{data.DisplayName}\" stack={data.maxStack} shop={price} energy={energy} icon={size} centre={centre}");
+    }
+
+    private IEnumerator SkipCutscene()
+    {
+        var button = CutsceneSkipButtonUI.Instance;
+        var complete = typeof(CutsceneSkipButtonUI).GetMethod(CompleteHoldMethod, BindingFlags.Instance | BindingFlags.NonPublic);
+        if (button == null || complete == null || !button.IsShown)
+        {
+            Report($"SKIP nothing to skip (button={(button != null)}, method={(complete != null)})");
+            yield break;
+        }
+
+        complete.Invoke(button, null);
+        Report("SKIP asked, as if the skip button had been held");
+        var deadline = Time.realtimeSinceStartup + SkipTimeoutSeconds;
+        while (IntroCutscene.IsRunning && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+
+        Report(IntroCutscene.IsRunning ? $"SKIP the intro is still running after {SkipTimeoutSeconds} s" : "SKIP done: the intro has ended");
+    }
+
     private IEnumerator Shot(string name)
     {
         yield return new WaitForEndOfFrame();
@@ -455,16 +510,44 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         Report($"language is now {Loc.Language}; languages: {string.Join(", ", Loc.Languages.Select(language => language.code))}; cookie: {cookieName}");
     }
 
-    private void OpenShop()
+    private IEnumerator OpenShop(int? category, float? scroll)
     {
         var shop = KateShopUI.Instance;
         if (!Expect(shop != null, "Kate's shop window exists in this scene"))
         {
-            return;
+            yield break;
         }
 
         shop!.Open();
-        Report("Kate's shop opened");
+        if (category is null)
+        {
+            Report("Kate's shop opened");
+            yield break;
+        }
+
+        shop.OpenCategory(category.Value);
+        Report($"Kate's shop opened on category {category.Value}");
+        if (scroll is null)
+        {
+            yield break;
+        }
+
+        for (var frame = 0; frame < LayoutFrames; frame++)
+        {
+            yield return null;
+        }
+
+        if (shop.shelfScroll == null)
+        {
+            Report("the shop list cannot be scrolled from here");
+            yield break;
+        }
+
+        var list = shop.shelfScroll;
+        var furthest = list.Content != null ? Mathf.Max(0f, list.Content.rect.height - list.ViewportHeight) : 0f;
+        var offset = Mathf.Clamp(scroll.Value, 0f, furthest);
+        list.ScrollToOffset(offset);
+        Report($"shop list scrolled {offset.ToString(CultureInfo.InvariantCulture)} px down (the list allows {furthest.ToString(CultureInfo.InvariantCulture)})");
     }
 
     private void State()

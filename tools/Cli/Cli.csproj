@@ -3,8 +3,11 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
-    <AssemblyName>ccf-validate</AssemblyName>
-    <RootNamespace>CaramelContentFramework.PackValidator</RootNamespace>
+    <AssemblyName>ccf</AssemblyName>
+    <RootNamespace>CaramelContentFramework.Cli</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PublishAot Condition="'$(NativeCli)' == 'true'">true</PublishAot>
+    <DebugType Condition="'$(NativeCli)' == 'true'">none</DebugType>
   </PropertyGroup>
 
   <ItemGroup>

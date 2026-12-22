@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- Dev harness: `shot` and `record` commands save screenshots and frame sequences of the running game, for the pictures and clips on the mod pages.
+- New tool for pack authors, `ccf`, shipped as `ccf.exe` with nothing to install. `ccf new-pack yourname.packname` writes a pack that already works: manifest, one item sold by Kate, its icon and a Portuguese translation. `ccf validate <folder>` is the old validator.
+- Hot reload for pack authors: with `HotReload = true` under `[Dev]` in the framework's config file, the game applies saved JSON and PNG files while it runs, including new items and new packs, and Kate's shop window follows. A pack with an error keeps its last good version. Removed items, removed packs and new languages still need a restart. It is off by default.
+- New guide, [Your first pack](docs/first-pack.md), from nothing to an item in Kate's shop.
+- Dev harness: `shot` and `record` save screenshots and frame sequences of the running game; `probe <id>` prints what the game knows about an item; `skip` ends the intro; `shop [category] [pixels]` opens a category of Kate's shop and scrolls its list.
 - The README shows the Winter Treats pack in game and links to the Nexus Mods page.
+- `tools/PackValidator` became `tools/Cli`.
 
 ## 0.1.2 (2026-12-21)
 

@@ -62,11 +62,16 @@ CozySnacks/
 }
 ```
 
-Start from [`examples/CozySnacks`](examples/CozySnacks) and read the [authoring guide](docs/authoring-guide.md). [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab. Check a pack without opening the game:
+The quickest start is the `ccf` tool from the release page, which needs no install:
 
 ```
-dotnet run --project tools/PackValidator -- path/to/your/packs
+ccf new-pack yourname.cozy-drinks
+ccf validate CozyDrinks
 ```
+
+`new-pack` writes a pack that already works, with one item, its icon and a translation. `validate` checks a pack without opening the game. With hot reload turned on, the game applies your JSON and PNG files as you save them.
+
+[Your first pack](docs/first-pack.md) walks through all of it with pictures. The [authoring guide](docs/authoring-guide.md) lists every field. [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab.
 
 ## For C# modders
 
@@ -85,6 +90,7 @@ See [docs/csharp-api.md](docs/csharp-api.md).
 
 ## Documentation
 
+- [Your first pack](docs/first-pack.md): from nothing to an item in Kate's shop
 - [Authoring guide](docs/authoring-guide.md): every field, limit and error code
 - [C# API](docs/csharp-api.md)
 - [Architecture](docs/architecture.md) and [decision records](docs/adr)

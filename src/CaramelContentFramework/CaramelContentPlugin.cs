@@ -5,6 +5,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using CaramelContentFramework.Adapters;
 using CaramelContentFramework.Api;
+using CaramelContentFramework.Core;
 using CaramelContentFramework.Core.Content;
 using CaramelContentFramework.Core.IO;
 using CaramelContentFramework.Core.Loading;
@@ -12,6 +13,7 @@ using CaramelContentFramework.Core.Registry;
 using CaramelContentFramework.Core.Versioning;
 using CaramelContentFramework.Infrastructure;
 using CaramelContentFramework.Runtime;
+using CaramelContentFramework.Runtime.HotReload;
 using CaramelContentFramework.SaveGuard;
 using HarmonyLib;
 
@@ -24,10 +26,16 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
     private const string ReportFolderName = "CaramelContentFramework";
 
     private ConfigEntry<bool>? writeReport;
+    private ConfigEntry<bool>? hotReload;
 
     private void Awake()
     {
         writeReport = Config.Bind(GeneralSection, "WriteReport", true, $"Write BepInEx/{ReportFolderName}/{ReportWriter.FileName} with every pack, item and problem found at startup.");
+        hotReload = Config.Bind(
+            FrameworkIdentity.DevSection,
+            FrameworkIdentity.HotReloadKey,
+            false,
+            "For pack authors. Applies saved JSON and PNG files of content packs while the game runs. A pack with an error keeps its last good version. Removed items, removed packs and new languages need a restart.");
 
         var log = new BepInExLog(Logger);
         var kept = SessionKeeper.KeepAlive(gameObject);
@@ -42,7 +50,8 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
 
         var registry = new ContentRegistry(new SyntheticTypeAllocator());
         var registrationErrors = RegisterPackItems(report, registry);
-        var runtime = new ContentRuntime(registry, report.Localization, new SpriteLibrary(log));
+        var sprites = new SpriteLibrary(log, hotReload.Value);
+        var runtime = new ContentRuntime(registry, report.Localization, sprites);
         var guard = new InventoryGuard(registry, new SaveLedgerStore(), log);
         var storageGuard = new StorageGuard(registry, guard, log);
 
@@ -64,13 +73,35 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
 
         var reporter = new ReportWriter(Paths.PluginPath, log);
         reporter.LogSummary(report, host.Statuses, registrationErrors);
-        if (writeReport.Value)
+        WriteReport(reporter, report, host.Statuses, registrationErrors, log);
+
+        if (!hotReload.Value)
         {
-            var written = reporter.WriteFile(Path.Combine(Paths.BepInExRootPath, ReportFolderName), report, host.Statuses, registrationErrors);
-            if (written.IsFailure)
-            {
-                log.Warning(written.Error!);
-            }
+            return;
+        }
+
+        var services = new HotReloadServices(loader, Paths.PluginPath, registry, runtime, sprites, report.Localization, reporter, new KateShopRefresher(log), new GameToast(log), log);
+        var reloader = new HotReloader(services, report, (fresh, problems) => WriteReport(reporter, fresh, host.Statuses, problems, log));
+        gameObject.AddComponent<HotReloadBehaviour>().Begin(reloader);
+        log.Info($"Hot reload is on: saved pack files are applied while the game runs. Turn it off with {FrameworkIdentity.HotReloadKey} = false in BepInEx/config/{FrameworkIdentity.ConfigFileName}");
+    }
+
+    private void WriteReport(
+        ReportWriter reporter,
+        LoadReport report,
+        IReadOnlyList<AdapterStatus> adapters,
+        IReadOnlyList<string> registrationErrors,
+        IFrameworkLog log)
+    {
+        if (writeReport is null || !writeReport.Value)
+        {
+            return;
+        }
+
+        var written = reporter.WriteFile(Path.Combine(Paths.BepInExRootPath, ReportFolderName), report, adapters, registrationErrors);
+        if (written.IsFailure)
+        {
+            log.Warning(written.Error!);
         }
     }
 

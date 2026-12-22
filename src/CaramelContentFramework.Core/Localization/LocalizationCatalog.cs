@@ -67,6 +67,48 @@ public sealed class LocalizationCatalog
         }
     }
 
+    public void ReplaceEntriesOf(IReadOnlyCollection<string> owners, LocalizationCatalog fresh)
+    {
+        var owned = new HashSet<string>(owners, StringComparer.Ordinal);
+        foreach (var code in tables.Keys.ToArray())
+        {
+            var table = tables[code];
+            foreach (var key in table.Where(pair => owned.Contains(pair.Value.PackId)).Select(pair => pair.Key).ToArray())
+            {
+                table.Remove(key);
+            }
+
+            if (table.Count == 0)
+            {
+                tables.Remove(code);
+            }
+        }
+
+        foreach (var freshTable in fresh.tables)
+        {
+            if (!tables.TryGetValue(freshTable.Key, out var table))
+            {
+                table = new Dictionary<string, Entry>(StringComparer.Ordinal);
+                tables[freshTable.Key] = table;
+            }
+
+            foreach (var pair in freshTable.Value.Where(pair => owned.Contains(pair.Value.PackId)))
+            {
+                table[pair.Key] = pair.Value;
+            }
+        }
+
+        foreach (var code in tables.Where(pair => pair.Value.Count == 0).Select(pair => pair.Key).ToArray())
+        {
+            tables.Remove(code);
+        }
+
+        foreach (var language in fresh.languages.Where(language => !languages.ContainsKey(language.Key)))
+        {
+            languages[language.Key] = language.Value;
+        }
+    }
+
     public IReadOnlyDictionary<string, string> TableFor(string languageCode)
     {
         if (!tables.TryGetValue(languageCode, out var table))

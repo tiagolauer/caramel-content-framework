@@ -22,7 +22,9 @@ The plugin compiles against the game's own assemblies. The default path is the s
 | Task | Command |
 |---|---|
 | Core tests (no game needed) | `dotnet test tests/CaramelContentFramework.Core.Tests` |
-| Validate packs | `dotnet run --project tools/PackValidator -- examples` |
+| Validate packs | `dotnet run --project tools/Cli -- validate examples` |
+| Create a pack | `dotnet run --project tools/Cli -- new-pack yourname.packname --out <folder>` |
+| Build `ccf.exe` (native, no .NET needed to run it) | `dotnet publish tools/Cli -c Release -r win-x64 -p:NativeCli=true` |
 | Build and copy into the game | `dotnet build src/CaramelContentFramework -c Release -p:DeployToGame=true` |
 
 The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Core.dll` to `BepInEx/plugins/CaramelContentFramework`. Copy `examples/CozySnacks` into `BepInEx/plugins` to test with content.
@@ -45,11 +47,13 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `winter` | Asserts the 11 Winter Treats items: icons, Kate's price and tab, energy, a Portuguese name |
 | `wgrant` | Adds one of each Winter Treats item |
 | `newyear on\|off\|auto` | Forces Kate's New Year tab open or closed, or gives it back to the game's calendar |
+| `probe <id>` | Prints what the game knows about an item: name, shown name, stack, Kate's price and stock, energy, icon size and the colour of its centre pixel |
+| `skip` | Ends the intro as if the skip button had been held, and waits until it is over |
 | `shot [name]` | Saves the current frame to `BepInEx/ccf-dev/shots/<name>.png` |
 | `record [name] [seconds]` | Saves frames at 12 fps to `BepInEx/ccf-dev/shots/<name>/` for that many seconds (5 by default); other commands keep working meanwhile |
 | `commit` | Writes the save now |
 | `count` | Prints how many cookies and jars the player has |
-| `shop` | Opens Kate's shop window |
+| `shop [category] [pixels]` | Opens Kate's shop window; with a category number (5 is Other, 6 New Year, 8 Baking) opens that category, and with pixels scrolls the list that far down |
 | `lang <code>` | Switches the language and prints the cookie's name |
 | `state` | Prints the slot, save file and language |
 | `load <slot>` | Loads a save from the main menu |
@@ -65,7 +69,22 @@ Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt`
 
 Two things make `eat` fail that are not bugs. The game opens its pause menu when the window loses focus, and eating stops while it is open, so keep the game in front. And it does not let the player hold food during a cutscene, which includes the whole intro of a new save; `eat` lifts that flag for the test and puts it back afterwards.
 
-Pictures and clips for the mod pages come from `shot` and `record`. For a clip of real play, keep the game in front, start `record` and press the keys yourself (a hotbar number, then E). A save that never finished its intro replays it on every load; hold left click on the skip button at the top left for about three seconds to leave it.
+Pictures and clips for the mod pages come from `shot` and `record`. For a clip of real play, keep the game in front, start `record` and press the keys yourself (a hotbar number, then E). A save that never finished its intro replays it on every load; `skip` leaves it. Wait for `SKIP done` before opening the shop: the shop pauses the world, and an intro paused halfway leaves a black screen.
+
+Started by its `.exe`, the game hands itself to Steam and that first process ends. From a script, start it with `steam://rungameid/3672660`.
+
+### Hot reload
+
+Set `HotReload = true` under `[Dev]` in `BepInEx/config/com.tiagolauer.caramelcontentframework.cfg`. A full check takes a minute and no clicks:
+
+1. Start the game, `load 3`, `skip`.
+2. `dotnet run --project tools/Cli -- new-pack tester.hotcheck --out "<game>/BepInEx/plugins"`. The log says `Hot reload: 4 file(s), 0 item(s) changed, 1 added, 1 image(s), 0 error(s)` and `probe ccf:tester.hotcheck/caramel_candy` prints the item.
+3. Change the price in `content/items.json`: `1 item(s) changed`, and `probe` shows the new price.
+4. Copy another PNG over the icon: `1 image(s)`, and the centre colour in `probe` changes.
+5. Cut the file in half: one error with line and column, a warning that the pack keeps its last good version, and `probe` unchanged.
+6. `shop 5 2000` before and after an edit shows the card following.
+
+Delete the test pack afterwards and set `HotReload` back to `false`.
 
 A save guard round trip: `stash`, `commit`, quit, move the pack out of `BepInEx/plugins`, start, `load 3`, then `touch` or `clash`, `commit`, quit, move the pack back, start, `load 3`, `storages`, `count`.
 
@@ -82,6 +101,7 @@ CI cannot build the plugin, because it compiles against the game's assemblies, w
    - `CaramelContentFramework-<version>.zip`
    - `CaramelContentFramework-<version>-with-BepInEx.zip`: the framework plus BepInEx 5.4.23.6, for players without BepInEx. The script downloads BepInEx once into `artifacts/cache`, refuses it unless its SHA-256 matches, and adds `BepInEx/THIRD-PARTY-NOTICES.txt` and the license texts from `tools/bundle`.
    - `CozySnacks-<version>.zip`
+   - `ccf-<version>-win-x64.zip`: `ccf.exe` for pack authors, compiled ahead of time so it runs without .NET. The script creates a pack with it and validates that pack before zipping. This step needs Visual Studio's C++ build tools and an up-to-date .NET SDK: when the SDK's compiler package has a known security advisory, `dotnet publish` stops with NU1903, and the fix is to update the SDK, not to silence the warning.
    - `<Pack>-<pack version>.zip` for each folder in `packs/`, such as `WinterTreats-1.0.0.zip`. These are content packs published on their own, with the version from their `ccf-pack.json`.
    - `SHA256SUMS.txt`
 3. Every zip holds the folder tree of the game folder, so players extract it straight there. Entry names use `/`; mod managers and Linux reject the `\` that Windows PowerShell's built-in zipping writes.

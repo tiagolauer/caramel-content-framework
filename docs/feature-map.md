@@ -33,18 +33,24 @@ Update this file in the same commit whenever a content type, adapter, field, com
 | Save guard | Loading a save with items of a missing pack | `Adapters/SaveGuardAdapter.cs`, `SaveGuard/InventoryGuard.cs`, `Core/SaveGuard/` |
 | Save guard for chests, big shelf, waiter's storage | The game rewriting one of those storages | `Adapters/StorageGuardAdapter.cs`, `SaveGuard/StorageGuard.cs`, `SaveGuard/StorageFormats.cs`, `Core/SaveGuard/HiddenEntryKeeper.cs` |
 | C# API | `CaramelContent.Api` | `Api/` |
+| Hot reload of JSON, PNG and new packs | `HotReload = true` under `[Dev]` in `BepInEx/config/com.tiagolauer.caramelcontentframework.cfg` | `Core/Reloading/` (`FolderSnapshot`, `ReloadGate`, `ReloadPlanner`), `Runtime/HotReload/` (`HotReloader`, `PackFolderScanner`, `HotReloadBehaviour`) |
+| Kate's shop follows a reload | Automatic with hot reload | `Runtime/ContentRuntime.cs` (`Refresh`), `Runtime/HotReload/KateShopRefresher.cs` |
+| Notice in the game after a reload | Automatic with hot reload | `Runtime/HotReload/GameToast.cs` |
 
 ## Tools
 
 | Tool | Command | Code |
 |---|---|---|
-| Pack validator | `dotnet run --project tools/PackValidator -- <folder>` | `tools/PackValidator/Program.cs` |
-| Release zips (framework, framework with BepInEx, example pack, each pack in `packs/`) and checksums | `powershell -File tools/release.ps1` | `tools/release.ps1` |
+| New pack | `ccf new-pack <yourname.packname> [--name] [--author] [--out]` | `Core/Authoring/PackScaffold.cs`, `tools/Cli/Commands/NewPackCommand.cs` |
+| Pack validator | `ccf validate <folder>` | `tools/Cli/Commands/ValidateCommand.cs` |
+| `ccf` from source | `dotnet run --project tools/Cli -- <command>` | `tools/Cli/Program.cs` |
+| Release zips (framework, framework with BepInEx, example pack, `ccf.exe`, each pack in `packs/`) and checksums | `powershell -File tools/release.ps1` | `tools/release.ps1` |
 | In-game test harness (never shipped) | Deploy, then write a command to `BepInEx/ccf-dev/command.txt` | `tools/DevHarness/HarnessPlugin.cs` |
 | Plugins survive a game start | Automatic | `Runtime/SessionKeeper.cs` |
 
 ## How to verify
 
-- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (95 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger and storage entries).
+- Automated: `dotnet test tests/CaramelContentFramework.Core.Tests` (114 tests: JSON, versions, manifests, loader, dependencies, registry, save guard ledger and storage entries, new pack, reload gate and plan). CI also creates a pack with `ccf new-pack` and validates it.
+- Hot reload, verified in the game on 2026-12-21 with the harness (`probe`, `shop 5 2000`, `shot`): a pack created while the game ran was sold by Kate at once; price, energy and name edits, a new icon and a new translation applied on save; a file cut in half was reported with line and column and changed nothing; a second item appeared on a shelf that was already built; the notice showed in the game; no exceptions in the log.
 - In the game, with `CozySnacks` and the harness: `check` (22 assertions on items, shop listing, food, translations), `grant`, `eat [id]`, `commit`, `count`, `shop`, `lang <code>`; with `WinterTreats`: `winter` (38 assertions), `wgrant`, `newyear on|off|auto`. Results in `BepInEx/ccf-dev/results.txt`.
 - Verified by hand on 2026-12-21: cookie and jar icons in the hotbar, tooltip "Biscoito de Matcha", eating with 7 + E (+30 energy, toast), buying the jar in Kate's shop (25g, delivered), save guard round trip with the pack removed and restored, Polski in the language list. Storage guard with the harness (`stash`, `touch`, `clash`, `menu`, `load`): items kept in their chest, shelf and waiter slots; taken slots and labels parked and returned to the inventory; nothing parked when the game was left without a commit.

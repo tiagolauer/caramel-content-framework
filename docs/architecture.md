@@ -8,16 +8,17 @@ content packs (JSON, PNG)      C# mods
      Core (netstandard2.1, no Unity, no Harmony)
        Json -> Packs -> Content sections -> Loading -> Registry
        Localization catalog, Save guard ledger, Diagnostics
+       Authoring (new pack), Reloading (what changed, what to apply)
                      |
      Plugin (BepInEx 5)
-       Runtime: sprites, InventoryItemData, food specs, shop goods
+       Runtime: sprites, InventoryItemData, food specs, shop goods, hot reload
        Adapters (one per game system, each its own Harmony instance)
        SaveGuard: ledger file per save slot
                      |
                Caramel Creek
 ```
 
-**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 95 unit tests and runs in CI. The pack validator CLI uses it, so authors get the exact errors the game would give.
+**Core** holds every rule that can be decided without the game: parsing with line and column, validation, version ranges, dependency order, ids, synthetic type allocation and save reconciliation. It has 114 unit tests and runs in CI. The `ccf` tool for authors uses it, so `ccf validate` gives the exact errors the game would give and `ccf new-pack` writes packs with the same code that reads them.
 
 **Adapters** are the only code that touches the game. Each one patches a few methods with Harmony. If any of its patches fails (for example after a game update renamed a method), that adapter undoes its own patches, the report marks it disabled with the reason, and the other adapters keep working.
 
@@ -77,6 +78,18 @@ Verified in the game on 2026-12-21, with the dev harness on a test save:
 - Removing the pack and using only other slots: the save kept the pack items in their slots; with the pack back, each one was where it had been.
 
 Remaining risk: the ledger is written right before the game writes the save. If that write then fails for good, the next load with the pack can show those items twice.
+
+## Hot reload
+
+Off by default; `HotReload = true` under `[Dev]` turns it on for pack authors. See [ADR 0006](adr/0006-hot-reload-by-polling-and-holding.md).
+
+1. Once a second, `PackFolderScanner` takes the size and write time of every file of every pack. `ReloadGate` lets a change through only after two scans in a row agree, so a file is never read while the editor is still writing it.
+2. The whole load runs again with the normal `PackLoader`. `ReloadPlanner` compares the result with the registry: items of packs without errors are **added** or **changed**; a pack with an error is **held**, and nothing of it is touched.
+3. Changed items keep their runtime type value (`ContentRegistry.Replace`). The objects the game already holds are updated in place, never replaced: the `InventoryItemData`, the `ShopGood` of Kate's shop and the texture behind each icon. That is why open windows follow without being rebuilt.
+4. Kate's shop builds its shelf once per session, so `KateShopRefresher` adds a card for each new listing to a shelf that was already built. It reaches three private members of the game's `ShopWindow`; if a game update changes them, only this step is skipped, with a warning.
+5. The result goes to the log, to `report.txt` and to a notice in the game.
+
+Removed items and packs stay registered until the game restarts, because an item that is in an inventory cannot leave safely while the game runs. New languages need a restart too.
 
 ## Extending
 
