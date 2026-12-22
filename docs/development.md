@@ -66,6 +66,14 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `dessert seen <kind>` | Prints whether the game knows and lists the dessert, and how many pieces are in the case and the bag |
 | `dessert window`, `select <kind>`, `close` | Opens Arti's order window, selects a card, closes the window |
 | `dessert caseui`, `caseclose`, `resume` | Opens and closes the display case window; leaves the pause menu, for screenshots |
+| `dessert awake` | Lets the world run while the game window is not focused, without changing the player's setting |
+| `dessert live` | Opens the cafe for a live test in the test slot: marks Arti's deal as accepted, sets the clock to 10:00, makes passers-by want the cafe and seated guests want a dessert |
+| `dessert guests` | Prints how many guests are in the cafe, their states and the desserts they wish for |
+| `dessert cup` | Puts on the counter the drink that each guest at the front of the line ordered, so the game hands it over and the guest sits down |
+| `dessert serve <kind>` | Takes one piece from the display case and serves it to a guest who wishes for that dessert; prints the sale |
+| `dessert plates` | Prints the dessert plates on the tables and the picture each one shows |
+| `dessert speed <factor>` | Sets the game speed |
+| `achievements` | Prints the achievements unlocked on Steam and on this machine, with the time of each, and checks that the harness refuses an unlock |
 | `stash` | Puts 3 cookies in slot 2 of a test chest, the jar as its label, 2 jars on shelf slot 1 and 1 cookie in the waiter's storage |
 | `storages` | Prints the saved text of the chests, the shelf and the waiter's storage, and what the game sees in them |
 | `touch` | Adds wood to free slots, so the game rewrites each storage |
@@ -74,6 +82,8 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `ledger` | Prints the save guard file of the current slot |
 
 Each line of output goes to the BepInEx log and to `BepInEx/ccf-dev/results.txt` as PASS or FAIL. The harness turns on `Application.runInBackground`, so the game keeps running while its window is not focused. Remove the harness folder from `BepInEx/plugins` when done; it never ships.
+
+The game sends achievements to Steam and keeps them on the machine, outside the save, so restoring a save does not take them back. While the harness is loaded it refuses every achievement unlock, so a test cannot unlock one on the account of whoever runs it. If that guard cannot be installed, the harness runs no command except `achievements`.
 
 Two things make `eat` fail that are not bugs. The game opens its pause menu when the window loses focus, and eating stops while it is open, so keep the game in front. And it does not let the player hold food during a cutscene, which includes the whole intro of a new save; `eat` lifts that flag for the test and puts it back afterwards.
 

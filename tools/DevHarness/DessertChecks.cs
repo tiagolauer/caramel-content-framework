@@ -1,14 +1,16 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace CaramelContentFramework.DevHarness;
 
 internal static class DessertChecks
 {
-    private const string Usage = "DESSERT use check <kind> <form>, orphan <kind> <form>, case <kind>, bag <kind> [n], seen <kind>, window, select <kind>, close, caseui, caseclose, resume";
+    private const string Usage = "DESSERT use check <kind> <form>, orphan <kind> <form>, case <kind>, bag <kind> [n], seen <kind>, window, select <kind>, close, caseui, caseclose, resume, awake, live, guests, cup, serve <kind>, plates, speed <factor>";
     private const string CaseSaveKey = "DessertCase.v1";
     private const string CloseWindowMethod = "CloseNow";
     private const string SelectCardMethod = "DebugSelect";
@@ -17,6 +19,12 @@ internal static class DessertChecks
     private const int DefaultBagPieces = 2;
     private const int FirstLevel = 1;
     private const float MiddleRoll = 0.5f;
+    private const float NormalSpeed = 1f;
+    private const int LiveHour = 10;
+    private const int TallyTail = 12;
+    private const string TallySaveKey = "Dessert.Tally";
+    private const string PlateObjectName = "DessertPlate";
+    private const int CounterPlaces = 2;
 
     public static void Run(string[] arguments, Func<bool, string, bool> expect, Action<string> report)
     {
@@ -61,6 +69,28 @@ internal static class DessertChecks
                     break;
                 case "resume":
                     Resume(report);
+                    break;
+                case "awake":
+                    StayAwake(report);
+                    break;
+                case "plates":
+                    Plates(report);
+                    break;
+                case "cup":
+                    Cups(report);
+                    break;
+                case "live":
+                    GoLive(report);
+                    break;
+                case "guests":
+                    Guests(report);
+                    break;
+                case "serve":
+                    Serve(kindId, report);
+                    break;
+                case "speed":
+                    Time.timeScale = float.TryParse(kindId, NumberStyles.Float, CultureInfo.InvariantCulture, out var scale) ? scale : NormalSpeed;
+                    report($"DESSERT speed {Time.timeScale:0.0}");
                     break;
                 default:
                     report(Usage);
@@ -205,6 +235,151 @@ internal static class DessertChecks
 
         target.Invoke(null, arguments);
         return true;
+    }
+
+    private static void StayAwake(Action<string> report)
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Public;
+        var type = typeof(FocusPause);
+        type.GetField("TestEnabled", hidden | BindingFlags.Static)?.SetValue(null, (bool?)false);
+        var pause = type.GetField("instance", hidden | BindingFlags.Static)?.GetValue(null) as FocusPause;
+        var worldHeld = type.GetField("worldHeld", hidden | BindingFlags.Instance);
+        var wasHeld = false;
+        if (pause != null && worldHeld != null && (bool)worldHeld.GetValue(pause))
+        {
+            wasHeld = true;
+            GamePause.Release(pause);
+            worldHeld.SetValue(pause, false);
+        }
+
+        if (PauseMenu.IsOpen && PauseMenu.Instance != null)
+        {
+            PauseMenu.Instance.Resume();
+        }
+
+        report($"DESSERT awake focusPause={(pause != null)} worldWasHeld={wasHeld} holders={GamePause.HolderCount} paused={GamePause.IsPaused} timeScale={Time.timeScale.ToString("0.0", CultureInfo.InvariantCulture)} intro={IntroCutscene.IsRunning} focused={Application.isFocused}");
+    }
+
+    private static void Cups(Action<string> report)
+    {
+        var cafe = NPCManager_Cafe.Instance;
+        if (cafe == null)
+        {
+            report("DESSERT cup: the cafe has no counter yet");
+            return;
+        }
+
+        var placed = new List<string>();
+        for (var index = 0; index < CounterPlaces; index++)
+        {
+            var guest = cafe.GetFrontCustomer(index);
+            var place = cafe.GetCounterPlace(index);
+            if (guest == null || place == null || !place.IsFree || !guest.CanTakeCupNow())
+            {
+                continue;
+            }
+
+            var cup = CupLedger.Spawn(
+                false,
+                OrderOf<bool>(guest, "prefersToGo"),
+                place,
+                false,
+                OrderOf<TeaKind>(guest, "orderedTea"),
+                OrderOf<TeaAdditive>(guest, "orderedAdditive"),
+                OrderOf<CoffeeDrink>(guest, "orderedDrink"),
+                OrderOf<MilkKind>(guest, "orderedMilk"));
+            placed.Add($"{guest.name}:{(cup != null ? guest.OrderHint() : "no cup")}");
+        }
+
+        report($"DESSERT cup placed={placed.Count} [{string.Join(",", placed)}]");
+    }
+
+    private static T OrderOf<T>(NPCController guest, string field)
+        where T : struct
+    {
+        var info = typeof(NPCController).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic);
+        return info != null && info.GetValue(guest) is T value ? value : default;
+    }
+
+    private static void Plates(Action<string> report)
+    {
+        var plates = Resources.FindObjectsOfTypeAll<SpriteRenderer>()
+            .Where(renderer => renderer != null && renderer.gameObject.name == PlateObjectName && renderer.gameObject.scene.IsValid())
+            .Select(renderer => $"{(renderer.sprite != null ? renderer.sprite.name : "-")}:{(renderer.gameObject.activeInHierarchy ? "shown" : "hidden")}")
+            .ToList();
+        report($"DESSERT plates count={plates.Count} [{string.Join(",", plates)}]");
+    }
+
+    private static void GoLive(Action<string> report)
+    {
+        ArtiState.Arrived = true;
+        ArtiState.Accepted = true;
+        NPCController.DebugForceDessertWish = true;
+        NPCManager.DebugForceCafeDemand = true;
+        IntroLocks.NoRandomGuests = false;
+
+        var time = TimeManager.Instance;
+        if (time != null)
+        {
+            time.currentHour = LiveHour;
+            time.currentMinute = 0;
+        }
+
+        var cafe = CafeManager.Instance;
+        if (cafe != null)
+        {
+            cafe.OpenCafe();
+        }
+
+        var scenes = string.Join(",", Enumerable.Range(0, SceneManager.sceneCount).Select(index => SceneManager.GetSceneAt(index).name));
+        var locks = string.Join(",", typeof(IntroLocks)
+            .GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.FieldType == typeof(bool) && (bool)field.GetValue(null))
+            .Select(field => field.Name));
+        report($"DESSERT live cafeOpen={(cafe != null && cafe.IsOpen)} hour={(time != null ? time.currentHour : -1)} scenes=[{scenes}] introLocks=[{locks}] anyLock={IntroLocks.AnyActive} artiAccepted={ArtiState.Accepted} intro={IntroCutscene.IsRunning} holders={GamePause.HolderCount} timeScale={Time.timeScale.ToString("0.0", CultureInfo.InvariantCulture)}");
+    }
+
+    private static void Guests(Action<string> report)
+    {
+        var guests = NPCController.ActiveNow().Where(guest => guest != null).ToList();
+        var inCafe = guests.Where(guest => guest.InTheCafe).ToList();
+        var states = string.Join(",", inCafe.GroupBy(guest => guest.CurrentState).Select(group => $"{group.Key}:{group.Count()}"));
+        var wishing = guests.Where(guest => guest.WantsDessert).ToList();
+        var wanted = string.Join(",", wishing.Select(guest => guest.DessertWanted).Distinct());
+        var served = guests.Count(guest => guest.DessertServedThisVisit);
+        var time = TimeManager.Instance;
+        report($"DESSERT guests active={guests.Count} inCafe={inCafe.Count} states=[{states}] wantDessert={wishing.Count} wishOn={wishing.Count(guest => guest.DessertWishIsOn)} wanted=[{wanted}] servedThisVisit={served} holders={GamePause.HolderCount} clock={(time != null ? $"{time.currentHour:00}:{time.currentMinute:00}" : "-")} paused={PauseMenu.IsOpen} focused={Application.isFocused}");
+    }
+
+    private static void Serve(string kindId, Action<string> report)
+    {
+        var guest = NPCController.ActiveNow().FirstOrDefault(candidate => candidate != null && candidate.WantsDessert && candidate.DessertWanted == kindId);
+        if (guest == null)
+        {
+            report($"DESSERT serve: no guest wants {kindId}");
+            return;
+        }
+
+        var moneyBefore = Money();
+        var before = DessertCase.CountOfKind(kindId);
+        var taken = DessertCase.TakeOneIntoTheHands(kindId);
+        var held = DessertEating.HeldItem();
+        var served = held != null && guest.TryServeDessert(held);
+        report($"DESSERT serve guest={guest.name} take={taken} held={(held != null ? held.id : "-")} served={served} servedFlag={guest.DessertServedThisVisit} stillWants={guest.WantsDessert} case={before}->{DessertCase.CountOfKind(kindId)} money={moneyBefore}->{Money()} tally=\"{TallyOf(kindId)}\"");
+    }
+
+    private static string Money()
+    {
+        var inventory = InventoryManagerNew.Instance;
+        var field = typeof(InventoryManagerNew).GetField("money", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        return inventory != null && field != null ? Convert.ToString(field.GetValue(inventory), CultureInfo.InvariantCulture) : "-";
+    }
+
+    private static string TallyOf(string kindId)
+    {
+        var tally = GamePrefs.GetString(TallySaveKey);
+        var at = tally.IndexOf(kindId, StringComparison.Ordinal);
+        return at < 0 ? string.Empty : tally.Substring(at, Math.Min(kindId.Length + TallyTail, tally.Length - at));
     }
 
     private static void Resume(Action<string> report)

@@ -25,6 +25,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const int EnergyLeftBeforeEating = 1;
     private const string NotSet = "-";
     private const int TestSlot = 3;
+    private const string AchievementsVerb = "achievements";
     private const string CompleteHoldMethod = "CompleteHold";
     private const int LayoutFrames = 3;
     private const float SkipTimeoutSeconds = 60f;
@@ -97,7 +98,8 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         folder = Path.Combine(Paths.BepInExRootPath, FolderName);
         Directory.CreateDirectory(folder);
         Application.runInBackground = true;
-        Report($"harness ready; write a command to {Path.Combine(folder, CommandFile)}");
+        AchievementGuard.Install();
+        Report($"harness ready; achievement guard on={AchievementGuard.IsOn}; write a command to {Path.Combine(folder, CommandFile)}");
     }
 
     private void Update()
@@ -117,6 +119,12 @@ public sealed class HarnessPlugin : BaseUnityPlugin
         var command = File.ReadAllText(path).Trim();
         File.Delete(path);
         Report($"> {command}");
+        if (!AchievementGuard.IsOn && !command.StartsWith(AchievementsVerb, StringComparison.OrdinalIgnoreCase))
+        {
+            Report("REFUSED the achievement guard is off, so no command is run: a test could unlock Steam achievements");
+            return;
+        }
+
         StartCoroutine(Run(command));
     }
 
@@ -210,6 +218,10 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 break;
             case "dessert":
                 DessertChecks.Run(parts.Skip(1).ToArray(), Expect, Report);
+                break;
+            case AchievementsVerb:
+                AchievementFacts.Report(Report);
+                Report($"ACH guard on={AchievementGuard.IsOn} probe={AchievementGuard.Probe()} refused={AchievementGuard.Refused}");
                 break;
             default:
                 Report($"unknown command '{command}'; use check, grant, count, eat [id], commit, lang <code>, state, shop, stash, storages, touch, clash, ledger, clear, load <slot>, menu, winter, wgrant, newyear on|off|auto");
