@@ -23,7 +23,7 @@ Tested on Caramel Creek 0.4.5 (the version in the main menu), Windows, BepInEx 5
 1. Download `CaramelContentFramework-<version>-with-BepInEx.zip` from [Releases](https://github.com/tiagolauer/caramel-content-framework/releases) and extract it into the game folder, next to `CaramelCreek.exe`. It includes [BepInEx](https://github.com/BepInEx/BepInEx) 5.4.23.6, unmodified.
    Already have BepInEx 5.4.23.6 or newer (x64)? Use `CaramelContentFramework-<version>.zip` instead, so your BepInEx is kept.
 2. Start the game once.
-3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items; `WinterTreats-<version>.zip` adds eleven winter foods, three of them on Kate's New Year tab.
+3. Extract content packs the same way. A pack is any folder with a `ccf-pack.json` under `BepInEx/plugins`. `CozySnacks-<version>.zip` is a small example with two items; `WinterTreats-<version>.zip` adds eleven winter foods, three of them on Kate's New Year tab. `BrazilianBakery-<version>.zip` adds eight Brazilian sweets that Arti bakes and guests can order; it needs framework 0.1.5.
 
 The same downloads are on [Nexus Mods](https://www.nexusmods.com/mods/1?game_id=11683). That page opens once Nexus approves Caramel Creek as a game; until then, use Releases.
 
@@ -73,7 +73,7 @@ ccf validate CozyDrinks
 
 From 0.1.4 a pack can also add desserts to the cafe. Arti bakes them to order and they go in the display case with the game's own. A dessert borrows the looks of a game dessert on the plate, so it needs one picture: its icon. The fields are under [Desserts](docs/authoring-guide.md#desserts) in the authoring guide.
 
-[Your first pack](docs/first-pack.md) walks through all of it with pictures. The [authoring guide](docs/authoring-guide.md) lists every field. [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab.
+[Your first pack](docs/first-pack.md) walks through all of it with pictures. The [authoring guide](docs/authoring-guide.md) lists every field. [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab. [`packs/BrazilianBakery`](packs/BrazilianBakery) is a full pack of desserts.
 
 ## For C# modders
 

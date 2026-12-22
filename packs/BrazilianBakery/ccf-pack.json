@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "tiagolauer.brazilianbakery",
+  "name": "Brazilian Bakery",
+  "version": "1.0.0",
+  "author": "Tiago Lauer",
+  "description": "Eight Brazilian sweets for the cafe. Arti bakes them, they go in the display case, and guests can order them.",
+  "framework": "^0.1.5"
+}

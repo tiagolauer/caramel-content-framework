@@ -1,0 +1,81 @@
+{
+  "desserts": [
+    {
+      "id": "casadinho",
+      "name": "Guava Sandwich Cookie",
+      "form": "butter_cookie",
+      "icon": "assets/casadinho.png",
+      "level": 1,
+      "price": 16,
+      "energy": 30
+    },
+    {
+      "id": "cornmeal_cake",
+      "name": "Cornmeal Cake Slice",
+      "form": "banana_bread",
+      "icon": "assets/cornmeal_cake.png",
+      "level": 1,
+      "price": 22,
+      "energy": 45,
+      "perk": { "kind": "gatherLuck", "percent": 8 }
+    },
+    {
+      "id": "brazilian_carrot_cake",
+      "name": "Brazilian Carrot Cake",
+      "form": "carrot_cake",
+      "icon": "assets/brazilian_carrot_cake.png",
+      "level": 2,
+      "price": 32,
+      "energy": 55
+    },
+    {
+      "id": "brigadeiro",
+      "name": "Brigadeiro",
+      "form": "caramel_canele",
+      "icon": "assets/brigadeiro.png",
+      "level": 3,
+      "price": 36,
+      "energy": 45,
+      "perk": { "kind": "speed", "percent": 12 }
+    },
+    {
+      "id": "churro",
+      "name": "Dulce de Leche Churro",
+      "form": "caramel_eclair",
+      "icon": "assets/churro.png",
+      "level": 4,
+      "price": 42,
+      "energy": 60
+    },
+    {
+      "id": "palha_italiana",
+      "name": "Palha Italiana",
+      "form": "chocolate_brownie",
+      "icon": "assets/palha_italiana.png",
+      "level": 5,
+      "price": 48,
+      "energy": 70,
+      "perk": { "kind": "lowerDrain", "percent": 12 }
+    },
+    {
+      "id": "pudim",
+      "name": "Pudim",
+      "form": "creek_cake",
+      "icon": "assets/pudim.png",
+      "level": 6,
+      "price": 56,
+      "energy": 70,
+      "perk": { "kind": "tips", "percent": 12 }
+    },
+    {
+      "id": "pave",
+      "name": "Pavê",
+      "form": "tiramisu_cup",
+      "icon": "assets/pave.png",
+      "level": 8,
+      "price": 74,
+      "energy": 95,
+      "perk": { "kind": "reputation", "percent": 7 }
+    }
+  ]
+}
