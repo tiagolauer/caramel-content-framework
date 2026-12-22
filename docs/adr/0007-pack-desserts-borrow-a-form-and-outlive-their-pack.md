@@ -1,6 +1,6 @@
 # 0007: Pack desserts borrow a game dessert's form and outlive their pack
 
-Date: 2026-12-21. Status: proposed.
+Date: 2026-12-21. Status: accepted on 2026-12-21, implemented on 2026-12-22.
 
 ## Context
 
@@ -36,8 +36,9 @@ A spike (local branch `spike/pack-desserts`) put one dessert into the game with 
 ```
 
 - `form` is required: the id of one of the game's 16 regular desserts. The pack dessert takes its way of eating, its number of bites and its plate and held pictures from the form. The icon is the pack's own, so a dessert costs one picture.
-- `level` (1 to 8, 1 when absent) is the partnership level with Arti that unlocks it. `price` is the catalog price; the game derives Arti's price and the standard selling price from it. `energy` is what the player gets from eating it.
-- `perk` is optional: `speed`, `lowerDrain`, `gatherLuck`, `tips` or `reputation`, with a percentage.
+- `level` (1 to 8, 1 when absent) is the partnership level with Arti that unlocks it. `price` (1 to 1000) is the catalog price; the game derives Arti's price and the standard selling price from it. `energy` (1 to 500) is what the player gets from eating it.
+- `perk` is optional: `speed`, `lowerDrain`, `gatherLuck`, `tips` or `reputation`, with a percentage from 1 to 50. The game's own desserts stay between 5 and 15, and the game clamps what a perk can do, so the limit is about balance and typos.
+- Items and desserts of a pack share one id space: an id cannot be both.
 - The name is translated through the pack's `i18n` files, like any other text.
 - There is no recipe field: the oven uses the game's standard recipe for desserts it has no entry for.
 - Packs that use the section need `"framework": "^0.1.4"`.
@@ -52,10 +53,12 @@ A spike (local branch `spike/pack-desserts`) put one dessert into the game with 
 
 **Orphans.** A dessert whose pack was removed stays usable until its pieces are gone.
 
-- At every commit the ledger records what is needed to keep each installed pack dessert working: kind id, pack id, name, form, price, energy and perk.
-- On load, ledger entries whose pack is missing become orphans. They resolve through `TryGet` but are not in `Kinds`: Arti does not bake them, the oven and the price list do not show them, and the pieces already in the bag, the display case, the fridge and the boxes can still be shown, ordered by guests, served, eaten and sold, and they spoil as usual.
-- An orphan shows the icon of its form, because the pack's picture is gone.
-- When the pack comes back, its own definition replaces the ledger entry. Entries are never removed on their own; each is a few dozen bytes.
+- At every commit the ledger records what is needed to keep each installed pack dessert working: kind id, pack id, name, form, level, price, energy and perk.
+- The records are a `desserts` list in the save guard file. The format number stays 1: the list is an addition, and a file without desserts is written exactly as before.
+- Ledger entries whose pack is missing are orphans. They resolve through `TryGet` but are not in `Kinds`: Arti does not bake them, the oven and the price list do not show them, and the pieces already in the bag, the display case, the fridge and the boxes can still be shown, ordered by guests, served, eaten and sold, and they spoil as usual.
+- The ledger is read when the game asks for a `ccf_` id it does not know, whatever asks first, so no storage can load before the orphans are known. A save that was never loaded (a new game) has no active ledger yet; its records are written at its first commit.
+- An orphan shows the icon of its form and the name as the pack wrote it, because the pack's picture and translations are gone.
+- When the pack comes back, its own definition replaces the ledger entry. Entries are never removed on their own; each is a few dozen bytes. Starting a new game in a slot removes the file with the rest of the save.
 
 **Known forms.** Core carries the list of the 16 regular dessert ids with their way of eating and bites, so `ccf validate` rejects a wrong `form` and suggests the closest one. The plugin checks again against the real catalog.
 
@@ -76,4 +79,6 @@ A spike (local branch `spike/pack-desserts`) put one dessert into the game with 
 - On the plate and in the hands, a pack dessert looks like its form. Only the icon is its own.
 - Removing the framework itself still drops the pieces in the bag, and pieces in the display case stay there, unservable, until they spoil. This joins the known limits.
 - `Kinds` is private. A game update that renames it turns desserts off, with a line in the report, and does not affect items.
-- Not verified yet: a guest ordering and eating a pack dessert in a running cafe (the test save has no open cafe), orphans in the fridge, the boxes and the waiter's hands, saves that have recipes designed by the player, and the menu switch for desserts.
+- An orphan's name is no longer translated.
+- Verified in the game on 2026-12-22 (game 0.4.5, a test pack with two desserts): catalog, level lock, translated names, pack icon, borrowed pictures, display case, bag, Arti's window, the records in the ledger, orphans with the pack removed (bag and case kept, form icon, gone from Arti's window), the pack coming back, a new game covered from its first commit, the hot reload notice.
+- Not verified yet: a guest ordering and eating a pack dessert in a running cafe (the test save has no open cafe), orphans in the fridge, the boxes and the waiter's hands, saves that have recipes designed by the player, the festive seasons and the menu switch for desserts.

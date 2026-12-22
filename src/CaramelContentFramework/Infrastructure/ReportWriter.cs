@@ -48,7 +48,7 @@ public sealed class ReportWriter
 
         var failedAdapters = adapters.Count(adapter => adapter.State == AdapterState.Failed);
         log.Info(
-            $"{report.Packs.Count} pack(s) loaded, {report.Rejected.Count} not loaded, {report.Items.Count} item(s), " +
+            $"{report.Packs.Count} pack(s) loaded, {report.Rejected.Count} not loaded, {report.Items.Count} item(s), {report.Desserts.Count} dessert(s), " +
             $"{report.Localization.EntryCount} translation(s), {report.Diagnostics.ErrorCount} error(s), " +
             $"{report.Diagnostics.WarningCount} warning(s), {failedAdapters} disabled adapter(s)");
     }
@@ -84,7 +84,7 @@ public sealed class ReportWriter
         builder.AppendLine($"Packs loaded ({report.Packs.Count})");
         foreach (var pack in report.Packs)
         {
-            builder.AppendLine($"  {pack.Manifest} by {pack.Manifest.Author}: {pack.Content.Items.Count} item(s), {pack.ErrorCount} error(s), {pack.WarningCount} warning(s)");
+            builder.AppendLine($"  {pack.Manifest} by {pack.Manifest.Author}: {pack.Content.Items.Count} item(s), {pack.Content.Desserts.Count} dessert(s), {pack.ErrorCount} error(s), {pack.WarningCount} warning(s)");
         }
 
         builder.AppendLine();
@@ -118,6 +118,14 @@ public sealed class ReportWriter
 
             var suffix = traits.Count == 0 ? string.Empty : $" [{string.Join(", ", traits)}]";
             builder.AppendLine($"  {item.Id} \"{item.Name}\"{suffix}");
+        }
+
+        builder.AppendLine();
+        builder.AppendLine($"Desserts ({report.Desserts.Count})");
+        foreach (var dessert in report.Desserts)
+        {
+            var perk = dessert.Perk is null ? string.Empty : $", {dessert.Perk.Kind} {dessert.Perk.Percent}%";
+            builder.AppendLine($"  {dessert.Id} \"{dessert.Name}\" [form {dessert.FormId}, level {dessert.Level}, {dessert.Price}g, +{dessert.Energy}{perk}; in saves: {dessert.KindId}]");
         }
 
         builder.AppendLine();

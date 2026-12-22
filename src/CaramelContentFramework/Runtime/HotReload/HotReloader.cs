@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using CaramelContentFramework.Adapters;
+using CaramelContentFramework.Core.Content;
 using CaramelContentFramework.Core.Loading;
 using CaramelContentFramework.Core.Localization;
 using CaramelContentFramework.Core.Registry;
@@ -34,11 +35,15 @@ public sealed class HotReloader
     private readonly PackFolderScanner scanner;
     private readonly ReloadGate gate;
     private readonly HashSet<string> packItemIds;
+    private readonly IReadOnlyList<DessertDefinition> startupDesserts;
+    private IReadOnlyList<DessertDefinition> noticedDesserts;
 
     public HotReloader(HotReloadServices services, LoadReport loaded, Action<LoadReport, IReadOnlyList<string>> publishReport)
     {
         this.services = services;
         this.publishReport = publishReport;
+        startupDesserts = loaded.Desserts;
+        noticedDesserts = startupDesserts;
         scanner = new PackFolderScanner(services.SearchRoot);
         var first = scanner.Scan();
         gate = new ReloadGate(first.IsSuccess ? first.Value : FolderSnapshot.Empty);
@@ -106,8 +111,26 @@ public sealed class HotReloader
         Announce(report, plan, change.ChangedFiles.Count + change.RemovedFiles.Count, images.Length, problems);
     }
 
+    private bool DessertsNeedARestart(LoadReport report)
+    {
+        var fresh = report.Desserts;
+        if (fresh.SequenceEqual(noticedDesserts))
+        {
+            return false;
+        }
+
+        noticedDesserts = fresh;
+        return !fresh.SequenceEqual(startupDesserts);
+    }
+
     private void Announce(LoadReport report, ReloadPlan plan, int files, int images, IReadOnlyList<string> problems)
     {
+        var dessertsWait = DessertsNeedARestart(report);
+        if (dessertsWait)
+        {
+            services.Log.Warning($"{Prefix}: desserts are read when the game starts; restart the game to see the changes to them");
+        }
+
         services.Reporter.LogProblems(report, problems);
         foreach (var packId in plan.HeldPackIds)
         {
@@ -129,7 +152,9 @@ public sealed class HotReloader
             return;
         }
 
-        services.Toast.Good($"{PluginInfo.ShortName}: {files} file(s) reloaded");
+        services.Toast.Good(dessertsWait
+            ? $"{PluginInfo.ShortName}: {files} file(s) reloaded. Dessert changes need a restart"
+            : $"{PluginInfo.ShortName}: {files} file(s) reloaded");
     }
 
     private static bool IsImage(string path) =>

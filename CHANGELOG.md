@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## Unreleased
+
+- New content type `desserts`: a pack dessert joins the cafe's own. Arti bakes it to order from the partnership level the pack sets, it goes in the display case, guests can pick it, and the player eats it for energy and an optional perk. Each dessert names a `form`, one of the game's 16 regular desserts, and takes its way of eating, its bites and its plate and hand pictures from it, so it needs one picture of its own: the icon. Packs that use it need `"framework": "^0.1.4"`. See the [authoring guide](docs/authoring-guide.md#desserts).
+- Save guard for desserts: when a pack is removed, its desserts stay in the game until their pieces are gone. They keep working in the bag and the display case, but Arti stops baking them and they leave the oven and the price list. A save that was never loaded before is covered from its first save on.
+- `ccf validate` checks desserts, suggests the closest `form` for a typo and counts desserts in its summary. The report and the log count them too, and the report shows each dessert's name in saves.
+- Hot reload says when a change to desserts needs a restart.
+- Dev harness: `dessert check|orphan|case|bag|seen|window|select|close|caseui|caseclose|resume` commands, and `new` starts a new game in the test slot.
+
 ## 0.1.3 (2026-12-21)
 
 - New tool for pack authors, `ccf`, shipped as `ccf.exe` with nothing to install. `ccf new-pack yourname.packname` writes a pack that already works: manifest, one item sold by Kate, its icon and a Portuguese translation. `ccf validate <folder>` is the old validator.

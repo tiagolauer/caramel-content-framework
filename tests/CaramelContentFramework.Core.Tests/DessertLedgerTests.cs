@@ -55,6 +55,16 @@ public sealed class DessertLedgerTests
     }
 
     [Fact]
+    public void FindsARecordByItsKindId()
+    {
+        var ledger = LedgerWith(HoneyCake);
+
+        Assert.True(ledger.TryGetDessert(HoneyCakeKind, out var record));
+        Assert.Equal(HoneyCake, record);
+        Assert.False(ledger.TryGetDessert(PlumTartKind, out _));
+    }
+
+    [Fact]
     public void WritesThePerkTheWayPacksSpellIt()
     {
         Assert.Contains("\"lowerDrain\"", LedgerWith(HoneyCake).Serialize());

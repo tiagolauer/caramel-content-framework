@@ -24,6 +24,7 @@ public sealed class HarnessPlugin : BaseUnityPlugin
     private const float EatTimeoutSeconds = 20f;
     private const int EnergyLeftBeforeEating = 1;
     private const string NotSet = "-";
+    private const int TestSlot = 3;
     private const string CompleteHoldMethod = "CompleteHold";
     private const int LayoutFrames = 3;
     private const float SkipTimeoutSeconds = 60f;
@@ -203,6 +204,12 @@ public sealed class HarnessPlugin : BaseUnityPlugin
                 break;
             case "menu":
                 Expect(GameSession.ReturnToMenu(), "returning to the menu without saving");
+                break;
+            case "new":
+                Expect(GameSession.StartGame(TestSlot, true), $"a new game started in slot {TestSlot}");
+                break;
+            case "dessert":
+                DessertChecks.Run(parts.Skip(1).ToArray(), Expect, Report);
                 break;
             default:
                 Report($"unknown command '{command}'; use check, grant, count, eat [id], commit, lang <code>, state, shop, stash, storages, touch, clash, ledger, clear, load <slot>, menu, winter, wgrant, newyear on|off|auto");

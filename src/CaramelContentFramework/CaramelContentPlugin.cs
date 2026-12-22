@@ -54,6 +54,7 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
         var runtime = new ContentRuntime(registry, report.Localization, sprites);
         var guard = new InventoryGuard(registry, new SaveLedgerStore(), log);
         var storageGuard = new StorageGuard(registry, guard, log);
+        var desserts = new DessertRuntime(report.Desserts, sprites, guard, log);
 
         var host = new AdapterHost(name => new HarmonyPatcher(new Harmony($"{PluginInfo.Guid}.{Slug(name)}")), log);
         host.InstallAll(new IGameAdapter[]
@@ -65,7 +66,8 @@ public sealed class CaramelContentPlugin : BaseUnityPlugin
             new SaveGuardAdapter(guard),
             new StorageGuardAdapter(new ChestFormat(), storageGuard),
             new StorageGuardAdapter(new ShelfFormat(), storageGuard),
-            new StorageGuardAdapter(new WaiterFormat(), storageGuard)
+            new StorageGuardAdapter(new WaiterFormat(), storageGuard),
+            new DessertAdapter(desserts)
         });
 
         var packIds = report.Packs.Select(pack => pack.Manifest.Id).ToArray();

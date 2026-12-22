@@ -23,6 +23,8 @@ public sealed class InventoryGuard
     private readonly List<StoredStack> awaitingFromStorage = new();
     private string? activeSlotFile;
     private OrphanLedger? activeLedger;
+    private string? peekedSlotFile;
+    private OrphanLedger? peekedLedger;
     private bool commitStarted;
     private bool flushRequested;
 
@@ -71,6 +73,7 @@ public sealed class InventoryGuard
         awaitingFromInventory.AddRange(outcome.NewlyParked.Concat(parkedBasket));
         activeSlotFile = slotFile;
         activeLedger = ledger;
+        ForgetPeekedLedger();
         flushRequested |= outcome.Restored.Count > 0 || awaitingFromInventory.Count > 0;
         Persist();
         Report(outcome.NewlyParked.Concat(parkedBasket), outcome.Restored);
@@ -152,8 +155,80 @@ public sealed class InventoryGuard
         }
     }
 
+    public OrphanLedger? SlotLedger()
+    {
+        var slotFile = CurrentSlotFile();
+        if (slotFile is null)
+        {
+            return null;
+        }
+
+        if (activeLedger is not null && activeSlotFile == slotFile)
+        {
+            return activeLedger;
+        }
+
+        if (peekedSlotFile == slotFile)
+        {
+            return peekedLedger;
+        }
+
+        var peeked = store.Peek(slotFile);
+        if (peeked.IsFailure)
+        {
+            log.Warning($"Save guard cannot read its file for this save yet: {peeked.Error}");
+        }
+
+        peekedSlotFile = slotFile;
+        peekedLedger = peeked.IsSuccess ? peeked.Value : null;
+        return peekedLedger;
+    }
+
+    public void ChangeSlotLedger(Func<OrphanLedger, bool> change)
+    {
+        var slotFile = CurrentSlotFile();
+        if (slotFile is null)
+        {
+            return;
+        }
+
+        if (activeLedger is not null && activeSlotFile == slotFile)
+        {
+            if (change(activeLedger))
+            {
+                Persist();
+            }
+
+            return;
+        }
+
+        var loaded = store.Load(slotFile);
+        if (loaded.IsFailure)
+        {
+            ForgetPeekedLedger();
+            log.Error($"Save guard could not update its file: {loaded.Error}");
+            return;
+        }
+
+        if (!change(loaded.Value))
+        {
+            return;
+        }
+
+        var saved = store.Save(slotFile, loaded.Value);
+        if (saved.IsFailure)
+        {
+            log.Error($"Save guard could not write its file: {saved.Error}");
+            return;
+        }
+
+        peekedSlotFile = slotFile;
+        peekedLedger = loaded.Value;
+    }
+
     public void SlotWiped(int slot)
     {
+        ForgetPeekedLedger();
         var slotFile = GamePrefs.FileOf(slot);
         if (slotFile == activeSlotFile)
         {
@@ -206,6 +281,12 @@ public sealed class InventoryGuard
 
         activeLedger!.Replace(Container, activeLedger.ParkedIn(Container).Concat(ready), activeLedger.PendingIn(Container));
         Persist();
+    }
+
+    private void ForgetPeekedLedger()
+    {
+        peekedSlotFile = null;
+        peekedLedger = null;
     }
 
     private static string? CurrentSlotFile() =>

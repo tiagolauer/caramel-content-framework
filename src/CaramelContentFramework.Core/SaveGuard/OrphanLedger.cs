@@ -88,6 +88,8 @@ public sealed class OrphanLedger
         return changed;
     }
 
+    public bool TryGetDessert(string kindId, out DessertRecord record) => desserts.TryGetValue(kindId, out record!);
+
     public IReadOnlyList<DessertRecord> OrphanDesserts(Func<string, bool> isInstalled) =>
         desserts.Values.Where(record => !isInstalled(record.KindId)).ToArray();
 

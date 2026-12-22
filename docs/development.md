@@ -58,6 +58,14 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `state` | Prints the slot, save file and language |
 | `load <slot>` | Loads a save from the main menu |
 | `menu` | Returns to the main menu without saving |
+| `new` | Starts a new game in slot 3, the test slot, replacing the save that is there |
+| `dessert check <kind> <form>` | Asserts an installed pack dessert by its name in saves (`ccf_..._id`, shown in the report): place in the catalog, level lock, item, pack icon, the form's plate and hand pictures |
+| `dessert orphan <kind> <form>` | Asserts a dessert whose pack is missing: it resolves, is in no list, and shows the form's icon and pictures |
+| `dessert case <kind>` | Puts 3 pieces in the display case and asserts that the guest code sees them |
+| `dessert bag <kind> [n]` | Adds pieces to the bag (2 by default) |
+| `dessert seen <kind>` | Prints whether the game knows and lists the dessert, and how many pieces are in the case and the bag |
+| `dessert window`, `select <kind>`, `close` | Opens Arti's order window, selects a card, closes the window |
+| `dessert caseui`, `caseclose`, `resume` | Opens and closes the display case window; leaves the pause menu, for screenshots |
 | `stash` | Puts 3 cookies in slot 2 of a test chest, the jar as its label, 2 jars on shelf slot 1 and 1 cookie in the waiter's storage |
 | `storages` | Prints the saved text of the chests, the shelf and the waiter's storage, and what the game sees in them |
 | `touch` | Adds wood to free slots, so the game rewrites each storage |

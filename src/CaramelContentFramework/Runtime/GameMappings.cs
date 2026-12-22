@@ -33,6 +33,16 @@ public static class GameMappings
         _ => KateOther
     };
 
+    public static DessertPerk ToGame(DessertPerkComponent? perk) => perk?.Kind switch
+    {
+        DessertPerkKind.Speed => DessertPerk.Speed,
+        DessertPerkKind.LowerDrain => DessertPerk.LowerDrain,
+        DessertPerkKind.GatherLuck => DessertPerk.GatherLuck,
+        DessertPerkKind.Tips => DessertPerk.Tips,
+        DessertPerkKind.Reputation => DessertPerk.Reputation,
+        _ => DessertPerk.None
+    };
+
     public static bool HiddenWhenStockedOnly(int kateCategory) =>
         kateCategory is KateEquipment or KateOther or KateNewYear or KateHalloween or KateBaking;
 }

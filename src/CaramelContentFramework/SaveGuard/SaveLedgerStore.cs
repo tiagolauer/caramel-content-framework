@@ -13,29 +13,34 @@ public sealed class SaveLedgerStore
 
     public string PathFor(string slotFile) => slotFile + Suffix;
 
+    public Result<OrphanLedger> Peek(string slotFile)
+    {
+        var text = ReadText(PathFor(slotFile));
+        if (text.IsFailure)
+        {
+            return Result<OrphanLedger>.Fail(text.Error!);
+        }
+
+        return text.Value is null
+            ? Result<OrphanLedger>.Ok(new OrphanLedger())
+            : OrphanLedger.Parse(text.Value);
+    }
+
     public Result<OrphanLedger> Load(string slotFile)
     {
         var path = PathFor(slotFile);
-        if (!File.Exists(path))
+        var text = ReadText(path);
+        if (text.IsFailure)
+        {
+            return Result<OrphanLedger>.Fail(text.Error!);
+        }
+
+        if (text.Value is null)
         {
             return Result<OrphanLedger>.Ok(new OrphanLedger());
         }
 
-        string text;
-        try
-        {
-            text = File.ReadAllText(path);
-        }
-        catch (IOException exception)
-        {
-            return Result<OrphanLedger>.Fail($"cannot read {path}: {exception.Message}");
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            return Result<OrphanLedger>.Fail($"no permission to read {path}: {exception.Message}");
-        }
-
-        var ledger = OrphanLedger.Parse(text);
+        var ledger = OrphanLedger.Parse(text.Value);
         if (ledger.IsSuccess)
         {
             return ledger;
@@ -45,6 +50,27 @@ public sealed class SaveLedgerStore
         return Result<OrphanLedger>.Fail(kept.IsSuccess
             ? $"{ledger.Error}; the file was kept as {kept.Value}"
             : $"{ledger.Error}; it could not be set aside: {kept.Error}");
+    }
+
+    private static Result<string?> ReadText(string path)
+    {
+        if (!File.Exists(path))
+        {
+            return Result<string?>.Ok(null);
+        }
+
+        try
+        {
+            return Result<string?>.Ok(File.ReadAllText(path));
+        }
+        catch (IOException exception)
+        {
+            return Result<string?>.Fail($"cannot read {path}: {exception.Message}");
+        }
+        catch (UnauthorizedAccessException exception)
+        {
+            return Result<string?>.Fail($"no permission to read {path}: {exception.Message}");
+        }
     }
 
     public Result Save(string slotFile, OrphanLedger ledger)
