@@ -101,25 +101,19 @@ public sealed class ObjectReader
             return fallback;
         }
 
-        if (value is not JsonString text)
+        return ReadEnum<TEnum>(name, value) ?? fallback;
+    }
+
+    public TEnum? RequiredEnum<TEnum>(string name) where TEnum : struct, Enum
+    {
+        knownFields.Add(name);
+        if (!node.TryGet(name, out var value))
         {
-            ReportWrongType(name, value, JsonKind.String);
-            return fallback;
+            ReportError(DiagnosticCodes.MissingRequiredField, $"'{name}' is required", node, Path);
+            return null;
         }
 
-        var normalized = text.Value.Replace("_", string.Empty).Replace("-", string.Empty);
-        if (!int.TryParse(normalized, out _) && Enum.TryParse<TEnum>(normalized, true, out var parsed))
-        {
-            return parsed;
-        }
-
-        var allowed = Enum.GetNames(typeof(TEnum)).Select(ToCamelCase).ToArray();
-        ReportError(
-            DiagnosticCodes.InvalidValue,
-            $"'{name}' must be one of {string.Join(", ", allowed)}; found \"{text.Value}\"",
-            value,
-            ChildPath(name));
-        return fallback;
+        return ReadEnum<TEnum>(name, value);
     }
 
     public ObjectReader? OptionalObject(string name)
@@ -283,6 +277,29 @@ public sealed class ObjectReader
         }
 
         return result;
+    }
+
+    private TEnum? ReadEnum<TEnum>(string name, JsonNode value) where TEnum : struct, Enum
+    {
+        if (value is not JsonString text)
+        {
+            ReportWrongType(name, value, JsonKind.String);
+            return null;
+        }
+
+        var normalized = text.Value.Replace("_", string.Empty).Replace("-", string.Empty);
+        if (!int.TryParse(normalized, out _) && Enum.TryParse<TEnum>(normalized, true, out var parsed))
+        {
+            return parsed;
+        }
+
+        var allowed = Enum.GetNames(typeof(TEnum)).Select(ToCamelCase).ToArray();
+        ReportError(
+            DiagnosticCodes.InvalidValue,
+            $"'{name}' must be one of {string.Join(", ", allowed)}; found \"{text.Value}\"",
+            value,
+            ChildPath(name));
+        return null;
     }
 
     private void ReportWrongType(string name, JsonNode value, JsonKind expected) =>

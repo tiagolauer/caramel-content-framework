@@ -164,7 +164,7 @@ public sealed class PackLoader
         diagnostics.AddRange(packDiagnostics.All);
         diagnostics.Info(
             DiagnosticCodes.PackLoaded,
-            $"{candidate.Manifest}: {content.Items.Count} item(s), {packDiagnostics.ErrorCount} error(s), {packDiagnostics.WarningCount} warning(s)",
+            $"{candidate.Manifest}: {content.Items.Count} item(s), {content.Desserts.Count} dessert(s), {packDiagnostics.ErrorCount} error(s), {packDiagnostics.WarningCount} warning(s)",
             new SourceLocation(candidate.ManifestFile));
 
         return new LoadedPack(candidate.Manifest, candidate.RootDirectory, content, packDiagnostics.ErrorCount, packDiagnostics.WarningCount);

@@ -43,7 +43,7 @@ public static class ValidateCommand
         }
 
         var errors = report.Diagnostics.ErrorCount + registrationErrors.Length;
-        output.WriteLine($"Framework {version}: {report.Packs.Count} pack(s), {report.Items.Count} item(s), {report.Rejected.Count} rejected, {errors} error(s), {report.Diagnostics.WarningCount} warning(s)");
+        output.WriteLine($"Framework {version}: {report.Packs.Count} pack(s), {report.Items.Count} item(s), {report.Desserts.Count} dessert(s), {report.Rejected.Count} rejected, {errors} error(s), {report.Diagnostics.WarningCount} warning(s)");
         return errors == 0 && report.Rejected.Count == 0 ? ExitCode.Ok : ExitCode.Failed;
     }
 }

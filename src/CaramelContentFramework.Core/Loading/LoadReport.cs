@@ -29,4 +29,6 @@ public sealed class LoadReport
     public LocalizationCatalog Localization { get; }
 
     public IReadOnlyList<ItemDefinition> Items => Packs.SelectMany(pack => pack.Content.Items).ToArray();
+
+    public IReadOnlyList<DessertDefinition> Desserts => Packs.SelectMany(pack => pack.Content.Desserts).ToArray();
 }

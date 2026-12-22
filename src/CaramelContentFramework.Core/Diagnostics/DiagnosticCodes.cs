@@ -23,6 +23,7 @@ public static class DiagnosticCodes
     public const string DuplicateContentId = "CCF035";
     public const string AssetNotFound = "CCF036";
     public const string UnsafePath = "CCF037";
+    public const string KindIdCollision = "CCF038";
 
     public const string InvalidLanguageCode = "CCF040";
     public const string TranslationConflict = "CCF042";

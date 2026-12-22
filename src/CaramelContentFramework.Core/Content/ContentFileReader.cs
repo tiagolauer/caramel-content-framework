@@ -18,7 +18,7 @@ public sealed class ContentFileReader
         this.sections = sections.ToDictionary(section => section.Name, StringComparer.Ordinal);
     }
 
-    public static ContentFileReader CreateDefault() => new(new IContentSection[] { new ItemsSection() });
+    public static ContentFileReader CreateDefault() => new(new IContentSection[] { new ItemsSection(), new DessertsSection() });
 
     public IReadOnlyCollection<string> SectionNames => sections.Keys.ToArray();
 

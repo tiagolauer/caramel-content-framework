@@ -18,6 +18,8 @@ public static class PackFixtures
 
     public static string Items(string body) => $$"""{ "items": [ {{body}} ] }""";
 
+    public static string Desserts(string body) => $$"""{ "desserts": [ {{body}} ] }""";
+
     public const string Cookie = """
         {
           "id": "cookie",

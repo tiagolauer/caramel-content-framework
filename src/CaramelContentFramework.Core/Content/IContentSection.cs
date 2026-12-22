@@ -45,6 +45,8 @@ public sealed class SectionContext
 
     public bool TryClaim(ContentId id) => claimedIds.Add(id.Global);
 
+    public bool TryClaimKindId(string kindId) => claimedIds.Add(kindId);
+
     public string? ResolveAsset(ObjectReader reader, string field, string relativePath)
     {
         var resolved = PackPath.Resolve(FileSystem, PackRoot, relativePath);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CaramelContentFramework.Core.Hashing;
 
 namespace CaramelContentFramework.Core.Registry;
 
@@ -7,9 +8,6 @@ public sealed class SyntheticTypeAllocator
 {
     public const int DefaultBase = 0x40000000;
     public const int DefaultSpan = 0x0FFFFFFF;
-
-    private const uint FnvOffset = 2166136261;
-    private const uint FnvPrime = 16777619;
 
     private readonly int baseValue;
     private readonly int span;
@@ -56,15 +54,5 @@ public sealed class SyntheticTypeAllocator
         return candidate;
     }
 
-    public static uint Hash(string value)
-    {
-        var hash = FnvOffset;
-        foreach (var character in value)
-        {
-            hash ^= character;
-            hash *= FnvPrime;
-        }
-
-        return hash;
-    }
+    public static uint Hash(string value) => Fnv1a.Hash32(value);
 }
