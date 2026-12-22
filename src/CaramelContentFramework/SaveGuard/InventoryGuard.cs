@@ -56,6 +56,11 @@ public sealed class InventoryGuard
         }
 
         var ledger = loaded.Value;
+        if (!sameSession)
+        {
+            ReportUnreadable(ledger);
+        }
+
         var stillPending = sameSession ? ledger.PendingIn(Container) : Array.Empty<StoredStack>();
         var candidates = sameSession ? ledger.ParkedIn(Container) : ledger.Unresolved(Container);
         var outcome = OrphanReconciler.Reconcile(
@@ -356,6 +361,14 @@ public sealed class InventoryGuard
         if (saved.IsFailure)
         {
             log.Error($"Save guard could not write its file: {saved.Error}");
+        }
+    }
+
+    private void ReportUnreadable(OrphanLedger ledger)
+    {
+        foreach (var reason in ledger.UnreadableDesserts)
+        {
+            log.Warning($"Save guard skipped a dessert record it could not read: {reason}. Its pieces stay usable as a plain dessert; everything else in the file was kept.");
         }
     }
 

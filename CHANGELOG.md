@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## Unreleased
+
+- Fixed: with a pack removed and the save guard file missing or damaged (a save copied to another computer without it, for example), the game no longer knew the pack's desserts. Pieces in the bag, the boxes and Arti's orders were lost at the next save, and guests could still ask for a dessert nobody could serve. Such pieces now stay usable as a plain dessert, named after the id the pack gave it, and become the real one again when the pack comes back.
+- Fixed: one dessert record the framework could not read made it set the whole save guard file aside, together with the items it was keeping for missing packs. Now only that record is skipped, with a line in the log.
+- Fixed: if a game update removes the dessert a pack dessert takes its form from, pieces the player already has stay usable and look like a butter cookie.
+- Dev harness: commands to run an open cafe (`dessert awake|live|guests|cup|serve|combo|staff|plates|speed`), to fill and check every place a dessert can be (`dessert furnish|fill|kept`), to open the game's dessert windows (`dessert open|scroll|season`), and `achievements`. While it is loaded, the harness refuses every achievement unlock, so tests cannot reach Steam.
 ## 0.1.4 (2026-12-22)
 
 - New content type `desserts`: a pack dessert joins the cafe's own. Arti bakes it to order from the partnership level the pack sets, it goes in the display case, guests can pick it, and the player eats it for energy and an optional perk. Each dessert names a `form`, one of the game's 16 regular desserts, and takes its way of eating, its bites and its plate and hand pictures from it, so it needs one picture of its own: the icon. Packs that use it need `"framework": "^0.1.4"`. See the [authoring guide](docs/authoring-guide.md#desserts).

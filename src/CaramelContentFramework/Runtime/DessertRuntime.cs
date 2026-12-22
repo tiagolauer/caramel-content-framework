@@ -19,6 +19,7 @@ public sealed class DessertRuntime
     private readonly InventoryGuard ledgers;
     private readonly IFrameworkLog log;
     private readonly Dictionary<DessertKind[], DessertKind[]> extended = new();
+    private readonly Dictionary<string, DessertRecord> rebuilt = new(StringComparer.Ordinal);
     private readonly HashSet<string> reported = new(StringComparer.Ordinal);
 
     public DessertRuntime(IReadOnlyList<DessertDefinition> definitions, SpriteLibrary sprites, InventoryGuard ledgers, IFrameworkLog log)
@@ -70,13 +71,7 @@ public sealed class DessertRuntime
             return false;
         }
 
-        if (!TryFindForm(record.FormId, out var form))
-        {
-            ReportMissingForm(record);
-            return false;
-        }
-
-        kind = KindFor(record, form);
+        kind = KindFor(record, FormOrFirst(record.FormId));
         return true;
     }
 
@@ -86,7 +81,13 @@ public sealed class DessertRuntime
         var formId = installed.TryGetValue(kindId, out var definition)
             ? definition.FormId
             : TryFindRecord(kindId, out var record) ? record.FormId : null;
-        return formId is not null && TryFindForm(formId, out form);
+        if (formId is null)
+        {
+            return false;
+        }
+
+        form = FormOrFirst(formId);
+        return true;
     }
 
     public Sprite? IconOf(string kindId) =>
@@ -118,22 +119,37 @@ public sealed class DessertRuntime
 
     private bool TryFindRecord(string kindId, out DessertRecord record)
     {
-        record = null!;
-        var ledger = ledgers.SlotLedger();
-        return ledger is not null && ledger.TryGetDessert(kindId, out record);
-    }
+        if (installed.TryGetValue(kindId, out var definition))
+        {
+            record = DessertRecord.From(definition);
+            return true;
+        }
 
-    private static bool TryFindForm(string formId, out DessertKind form)
-    {
-        form = default;
-        var index = DessertCatalog.IndexOf(formId);
-        if (index < 0 || index >= DessertCatalog.BaseCount)
+        var ledger = ledgers.SlotLedger();
+        if (ledger is not null && ledger.TryGetDessert(kindId, out record))
+        {
+            return true;
+        }
+
+        if (rebuilt.TryGetValue(kindId, out record!))
+        {
+            return true;
+        }
+
+        if (!DessertRecord.TryRebuild(kindId, out record))
         {
             return false;
         }
 
-        form = DessertCatalog.Get(index);
+        rebuilt[kindId] = record;
+        log.Warning($"Save guard has no record of the dessert {kindId} in this save, so its pieces stay usable as \"{record.Name}\", a plain dessert. Install its pack to get the real one back.");
         return true;
+    }
+
+    private static DessertKind FormOrFirst(string formId)
+    {
+        var index = DessertCatalog.IndexOf(formId);
+        return DessertCatalog.Get(index >= 0 && index < DessertCatalog.BaseCount ? index : 0);
     }
 
     private static bool TryFindRegular(DessertKind[] gameKinds, string formId, out DessertKind form)
@@ -171,6 +187,6 @@ public sealed class DessertRuntime
             return;
         }
 
-        log.Error($"The dessert \"{record.Name}\" of {record.PackId} is left out: its form \"{record.FormId}\" is not one of this game version's regular desserts.");
+        log.Error($"The dessert \"{record.Name}\" of {record.PackId} is not offered: its form \"{record.FormId}\" is not one of this game version's regular desserts. Pieces you already have stay usable.");
     }
 }

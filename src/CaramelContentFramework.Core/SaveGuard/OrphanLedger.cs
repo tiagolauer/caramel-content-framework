@@ -20,12 +20,15 @@ public sealed class OrphanLedger
 
     private readonly SortedDictionary<string, ContainerState> containers = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, DessertRecord> desserts = new(StringComparer.Ordinal);
+    private readonly List<string> unreadableDesserts = new();
 
     public bool IsEmpty =>
         desserts.Count == 0 &&
         containers.Values.All(state => state.Parked.Count == 0 && state.Pending.Count == 0);
 
     public IReadOnlyList<DessertRecord> Desserts => desserts.Values.ToArray();
+
+    public IReadOnlyList<string> UnreadableDesserts => unreadableDesserts;
 
     public bool HasPending => containers.Values.Any(state => state.Pending.Count > 0);
 
@@ -145,10 +148,8 @@ public sealed class OrphanLedger
             return Result<OrphanLedger>.Fail(containersRead.Error!);
         }
 
-        var dessertsRead = ledger.ReadDesserts(root);
-        return dessertsRead.IsFailure
-            ? Result<OrphanLedger>.Fail(dessertsRead.Error!)
-            : Result<OrphanLedger>.Ok(ledger);
+        ledger.ReadDesserts(root);
+        return Result<OrphanLedger>.Ok(ledger);
     }
 
     private Result ReadContainers(JsonObject root)
@@ -183,16 +184,17 @@ public sealed class OrphanLedger
         return Result.Ok();
     }
 
-    private Result ReadDesserts(JsonObject root)
+    private void ReadDesserts(JsonObject root)
     {
         if (!root.TryGet(DessertsField, out var dessertsNode))
         {
-            return Result.Ok();
+            return;
         }
 
         if (dessertsNode is not JsonArray dessertArray)
         {
-            return Result.Fail("the save guard file is damaged: 'desserts' is not a list");
+            unreadableDesserts.Add("'desserts' is not a list");
+            return;
         }
 
         foreach (var node in dessertArray.Items)
@@ -200,13 +202,12 @@ public sealed class OrphanLedger
             var record = DessertRecordJson.Read(node);
             if (record.IsFailure)
             {
-                return Result.Fail($"the save guard file is damaged in 'desserts': {record.Error}");
+                unreadableDesserts.Add(record.Error!);
+                continue;
             }
 
             desserts[record.Value.KindId] = record.Value;
         }
-
-        return Result.Ok();
     }
 
     private static JsonArray ToArray(IEnumerable<StoredStack> stacks)

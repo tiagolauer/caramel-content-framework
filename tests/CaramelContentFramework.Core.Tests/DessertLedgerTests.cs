@@ -1,4 +1,5 @@
 using CaramelContentFramework.Core.Content;
+using CaramelContentFramework.Core.Json;
 using CaramelContentFramework.Core.SaveGuard;
 using Xunit;
 
@@ -62,6 +63,33 @@ public sealed class DessertLedgerTests
         Assert.True(ledger.TryGetDessert(HoneyCakeKind, out var record));
         Assert.Equal(HoneyCake, record);
         Assert.False(ledger.TryGetDessert(PlumTartKind, out _));
+    }
+
+    [Theory]
+    [InlineData(HoneyCakeKind, "Honey Cake")]
+    [InlineData("ccf_0badf00d_plum__tart_2", "Plum Tart 2")]
+    [InlineData("ccf_0badf00d_7up", "7up")]
+    public void ALostRecordIsRebuiltFromTheKindId(string kindId, string name)
+    {
+        Assert.True(DessertRecord.TryRebuild(kindId, out var record));
+        Assert.Equal(kindId, record.KindId);
+        Assert.Equal(name, record.Name);
+        Assert.Equal(DessertRecord.UnknownPack, record.PackId);
+        Assert.True(DessertForms.TryGet(record.FormId, out _));
+        Assert.Null(record.Perk);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("butter_cookie")]
+    [InlineData("own_3")]
+    [InlineData("ccf_")]
+    [InlineData("ccf_0badf00d_")]
+    [InlineData("ccf_nothexx0_tart")]
+    public void OnlyFrameworkKindIdsAreRebuilt(string? kindId)
+    {
+        Assert.False(DessertRecord.TryRebuild(kindId, out _));
     }
 
     [Fact]
@@ -145,9 +173,13 @@ public sealed class DessertLedgerTests
     }
 
     [Fact]
-    public void RefusesDessertsThatAreNotAList()
+    public void DessertsThatAreNotAListDoNotCostTheParkedItems()
     {
-        Assert.True(OrphanLedger.Parse("""{ "format": 1, "desserts": {} }""").IsFailure);
+        var parsed = OrphanLedger.Parse("""{ "format": 1, "containers": { "inventory": { "parked": [ { "id": "ccf:tester.snacks/tea", "quantity": 2 } ] } }, "desserts": {} }""");
+
+        Assert.True(parsed.IsSuccess, parsed.Error);
+        Assert.Single(parsed.Value.UnreadableDesserts);
+        Assert.Equal(new StoredStack(Tea, 2), Assert.Single(parsed.Value.ParkedIn("inventory")));
     }
 
     [Theory]
@@ -161,11 +193,14 @@ public sealed class DessertLedgerTests
     [InlineData("""{ "kind": "ccf_0badf00d_plum_tart", "pack": "tester.orchard", "name": "Plum Tart", "form": "lemon_tart", "level": 1, "price": 34, "energy": 50, "perk": "tips" }""")]
     [InlineData("""{ "kind": "ccf_0badf00d_plum_tart", "pack": "tester.orchard", "name": "Plum Tart", "form": "lemon_tart", "level": 1, "price": 34, "energy": 50, "perk": { "kind": "luck", "percent": 10 } }""")]
     [InlineData("""{ "kind": "ccf_0badf00d_plum_tart", "pack": "tester.orchard", "name": "Plum Tart", "form": "lemon_tart", "level": 1, "price": 34, "energy": 50, "perk": { "kind": "2", "percent": 10 } }""")]
-    public void RefusesDamagedDessertRecords(string entry)
+    public void ADamagedDessertRecordCostsOnlyItself(string entry)
     {
-        var parsed = OrphanLedger.Parse($$"""{ "format": 1, "desserts": [ {{entry}} ] }""");
+        var good = DessertRecordJson.Write(HoneyCake);
+        var parsed = OrphanLedger.Parse($$"""{ "format": 1, "containers": { "inventory": { "parked": [ { "id": "ccf:tester.snacks/tea", "quantity": 2 } ] } }, "desserts": [ {{entry}}, {{JsonWriter.Write(good)}} ] }""");
 
-        Assert.True(parsed.IsFailure);
-        Assert.Contains("damaged", parsed.Error);
+        Assert.True(parsed.IsSuccess, parsed.Error);
+        Assert.Single(parsed.Value.UnreadableDesserts);
+        Assert.Equal(HoneyCake, Assert.Single(parsed.Value.Desserts));
+        Assert.Equal(new StoredStack(Tea, 2), Assert.Single(parsed.Value.ParkedIn("inventory")));
     }
 }
