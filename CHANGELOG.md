@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## Unreleased
+## 0.1.5 (2026-12-22)
 
 - Fixed: with a pack removed and the save guard file missing or damaged (a save copied to another computer without it, for example), the game no longer knew the pack's desserts. Pieces in the bag, the boxes and Arti's orders were lost at the next save, and guests could still ask for a dessert nobody could serve. Such pieces now stay usable as a plain dessert, named after the id the pack gave it, and become the real one again when the pack comes back.
 - Fixed: one dessert record the framework could not read made it set the whole save guard file aside, together with the items it was keeping for missing packs. Now only that record is skipped, with a line in the log.

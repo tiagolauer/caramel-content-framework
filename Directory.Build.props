@@ -7,7 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Deterministic>true</Deterministic>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
-    <Version>0.1.4</Version>
+    <Version>0.1.5</Version>
     <Authors>Tiago Lauer</Authors>
     <Product>Caramel Content Framework</Product>
     <Copyright>Copyright (c) 2026 Tiago Lauer</Copyright>
