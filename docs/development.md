@@ -72,6 +72,12 @@ The deploy copies `CaramelContentFramework.dll` and `CaramelContentFramework.Cor
 | `dessert cup` | Puts on the counter the drink that each guest at the front of the line ordered, so the game hands it over and the guest sits down |
 | `dessert serve <kind>` | Takes one piece from the display case and serves it to a guest who wishes for that dessert; prints the sale |
 | `dessert plates` | Prints the dessert plates on the tables and the picture each one shows |
+| `dessert combo <kind>` | Mends the counter and makes a guest in the line order a drink and a dessert together; once one waits at the counter, serves the dessert |
+| `dessert staff` | Mends the counter, hires the waiter and brings her in; prints the dessert she carries |
+| `dessert furnish` | Places the dessert fridge and the baking oven |
+| `dessert fill <kind>` | Puts the dessert in the fridge, a chest, the shelf, two boxes, an order and the oven, sets a price, a player's recipe and a perk, and asserts each, with the festive catalogs and the spoiled picture |
+| `dessert kept <kind>` | After a reload, asserts that everything `fill` left is still there and usable. Run `dessert live` first: boxes and perks expire with the clock |
+| `dessert open fridge`, `oven`, `prices`, `none`; `scroll`; `season halloween`, `newyear`, `auto` | Opens a dessert window, scrolls the open lists to the end, forces the festive season |
 | `dessert speed <factor>` | Sets the game speed |
 | `achievements` | Prints the achievements unlocked on Steam and on this machine, with the time of each, and checks that the harness refuses an unlock |
 | `stash` | Puts 3 cookies in slot 2 of a test chest, the jar as its label, 2 jars on shelf slot 1 and 1 cookie in the waiter's storage |

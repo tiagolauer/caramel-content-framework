@@ -5,12 +5,13 @@ using System.Linq;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace CaramelContentFramework.DevHarness;
 
 internal static class DessertChecks
 {
-    private const string Usage = "DESSERT use check <kind> <form>, orphan <kind> <form>, case <kind>, bag <kind> [n], seen <kind>, window, select <kind>, close, caseui, caseclose, resume, awake, live, guests, cup, serve <kind>, plates, speed <factor>";
+    private const string Usage = "DESSERT use check <kind> <form>, orphan <kind> <form>, case <kind>, bag <kind> [n], seen <kind>, window, select <kind>, close, caseui, caseclose, resume, awake, live, guests, cup, serve <kind>, plates, furnish, fill <kind>, kept <kind>, combo <kind>, staff, open fridge|oven|prices|none, season halloween|newyear|auto, speed <factor>";
     private const string CaseSaveKey = "DessertCase.v1";
     private const string CloseWindowMethod = "CloseNow";
     private const string SelectCardMethod = "DebugSelect";
@@ -25,6 +26,8 @@ internal static class DessertChecks
     private const string TallySaveKey = "Dessert.Tally";
     private const string PlateObjectName = "DessertPlate";
     private const int CounterPlaces = 2;
+    private const string ToGoField = "prefersToGo";
+    private const string CloseMessage = "Close";
 
     public static void Run(string[] arguments, Func<bool, string, bool> expect, Action<string> report)
     {
@@ -87,6 +90,31 @@ internal static class DessertChecks
                     break;
                 case "serve":
                     Serve(kindId, report);
+                    break;
+                case "combo":
+                    Combo(kindId, report);
+                    break;
+                case "staff":
+                    Staff(report);
+                    break;
+                case "scroll":
+                    ScrollToTheEnd(report);
+                    break;
+                case "open":
+                    OpenWindow(kindId, report);
+                    break;
+                case "season":
+                    FestiveDesserts.DebugSeason = Enum.TryParse<DessertSeason>(kindId, true, out var season) ? season : (DessertSeason?)null;
+                    report($"DESSERT season {FestiveDesserts.SeasonNow} catalog={DessertCatalog.Count}");
+                    break;
+                case "furnish":
+                    DessertPlaces.Furnish(expect);
+                    break;
+                case "fill":
+                    DessertPlaces.Fill(kindId, expect, report);
+                    break;
+                case "kept":
+                    DessertPlaces.Kept(kindId, expect, report);
                     break;
                 case "speed":
                     Time.timeScale = float.TryParse(kindId, NumberStyles.Float, CultureInfo.InvariantCulture, out var scale) ? scale : NormalSpeed;
@@ -257,6 +285,15 @@ internal static class DessertChecks
             PauseMenu.Instance.Resume();
         }
 
+        Resources.FindObjectsOfTypeAll<LevelUpPopupUI>()
+            .Where(popup => popup != null && popup.IsOpen)
+            .ToList()
+            .ForEach(popup => popup.Close());
+        Resources.FindObjectsOfTypeAll<ArtiLevelUpModal>()
+            .Where(modal => modal != null && ArtiLevelUpModal.IsOpen)
+            .ToList()
+            .ForEach(modal => modal.SendMessage(CloseMessage));
+
         report($"DESSERT awake focusPause={(pause != null)} worldWasHeld={wasHeld} holders={GamePause.HolderCount} paused={GamePause.IsPaused} timeScale={Time.timeScale.ToString("0.0", CultureInfo.InvariantCulture)} intro={IntroCutscene.IsRunning} focused={Application.isFocused}");
     }
 
@@ -279,9 +316,14 @@ internal static class DessertChecks
                 continue;
             }
 
+            if (Seat.AnyInService)
+            {
+                typeof(NPCController).GetField(ToGoField, BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(guest, false);
+            }
+
             var cup = CupLedger.Spawn(
                 false,
-                OrderOf<bool>(guest, "prefersToGo"),
+                OrderOf<bool>(guest, ToGoField),
                 place,
                 false,
                 OrderOf<TeaKind>(guest, "orderedTea"),
@@ -366,6 +408,86 @@ internal static class DessertChecks
         var held = DessertEating.HeldItem();
         var served = held != null && guest.TryServeDessert(held);
         report($"DESSERT serve guest={guest.name} take={taken} held={(held != null ? held.id : "-")} served={served} servedFlag={guest.DessertServedThisVisit} stillWants={guest.WantsDessert} case={before}->{DessertCase.CountOfKind(kindId)} money={moneyBefore}->{Money()} tally=\"{TallyOf(kindId)}\"");
+    }
+
+    private static void Combo(string kindId, Action<string> report)
+    {
+        MendTheCounter();
+        NPCController.DebugForceTableOrder = false;
+        NPCController.DebugForceComboOrder = true;
+        var cafe = NPCManager_Cafe.Instance;
+        var front = Enumerable.Range(0, CounterPlaces)
+            .Select(index => cafe != null ? cafe.GetFrontCustomer(index) : null)
+            .FirstOrDefault(guest => guest != null && guest.ComboDessertServable && guest.ComboKindId == kindId);
+        if (front == null)
+        {
+            var waiting = NPCController.ActiveNow().Count(guest => guest != null && guest.ComboDessertPending);
+            report($"DESSERT combo mended={DessertCaseSpot.CounterIsMended} seats={Seat.AnyInService} ordered={waiting} servable=0");
+            return;
+        }
+
+        var hint = front.ComboHint();
+        var moneyBefore = Money();
+        var taken = DessertCase.TakeOneIntoTheHands(kindId);
+        var held = DessertEating.HeldItem();
+        var served = held != null && front.TryServeDessert(held);
+        report($"DESSERT combo served={served} take={taken} order=\"{hint}\" left=\"{front.OrderHint()}\" dessertPending={front.ComboDessertPending} money={moneyBefore}->{Money()} tally=\"{TallyOf(kindId)}\"");
+    }
+
+    private static void MendTheCounter()
+    {
+        if (!DessertCaseSpot.CounterIsMended && SergeiServiceManager.Instance != null)
+        {
+            SergeiServiceManager.Instance.DebugRepairAll();
+        }
+    }
+
+    private static void Staff(Action<string> report)
+    {
+        MendTheCounter();
+        NPCController.DebugForceTableOrder = true;
+        NPCController.DebugForceTableOrderToGo = false;
+        StaffState.Met = true;
+        StaffState.Hired = true;
+        var worker = StaffWorker.Spawn();
+        report($"DESSERT staff present={(worker != null)} scene={(worker != null ? worker.gameObject.scene.name : "-")} holds={(worker != null && worker.HoldsDessert ? worker.HeldDessertKind : "-")} money={Money()} mended={DessertCaseSpot.CounterIsMended} tally=\"{GamePrefs.GetString(TallySaveKey)}\"");
+    }
+
+    private static void ScrollToTheEnd(Action<string> report)
+    {
+        var moved = 0;
+        foreach (var scroll in Resources.FindObjectsOfTypeAll<ScrollRect>().Where(candidate => candidate != null && candidate.isActiveAndEnabled))
+        {
+            scroll.verticalNormalizedPosition = 0f;
+            moved++;
+        }
+
+        report($"DESSERT scrolled {moved} list(s) to the end");
+    }
+
+    private static void OpenWindow(string name, Action<string> report)
+    {
+        DessertFridgeUI.CloseIfOpen();
+        OvenWindow.Close();
+        CallArtiWindow(CloseWindowMethod);
+
+        switch (name)
+        {
+            case "fridge":
+                DessertFridgeUI.Open();
+                break;
+            case "oven":
+                OvenWindow.Open(OvenSpot.Placed);
+                break;
+            case "prices":
+                CoffeePriceWindow.Open();
+                Resources.FindObjectsOfTypeAll<CoffeePricePopup>()
+                    .FirstOrDefault(popup => popup != null && popup.gameObject.scene.IsValid())
+                    ?.ShowDessertTab();
+                break;
+        }
+
+        report($"DESSERT open {name}: fridge={DessertFridgeUI.IsOpen} oven={OvenWindow.IsOpen} prices={CoffeePriceWindow.IsOpen}");
     }
 
     private static string Money()
