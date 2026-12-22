@@ -71,6 +71,8 @@ ccf validate CozyDrinks
 
 `new-pack` writes a pack that already works, with one item, its icon and a translation. `validate` checks a pack without opening the game. With hot reload turned on, the game applies your JSON and PNG files as you save them.
 
+From 0.1.4 a pack can also add desserts to the cafe. Arti bakes them to order and they go in the display case with the game's own. A dessert borrows the looks of a game dessert on the plate, so it needs one picture: its icon. The fields are under [Desserts](docs/authoring-guide.md#desserts) in the authoring guide.
+
 [Your first pack](docs/first-pack.md) walks through all of it with pictures. The [authoring guide](docs/authoring-guide.md) lists every field. [`packs/WinterTreats`](packs/WinterTreats) is a full pack with translations and the `newYear` shop tab.
 
 ## For C# modders
